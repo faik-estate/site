@@ -169,7 +169,7 @@ function bodyStep(){
     return show('<div class="card"><div class="warn">送る物件が1件もありません。</div><div class="q">どうしますか？</div>'
       +'<button class="btn yes" onclick="step=0;itemStep()">もう一度、物件を見直す</button><a class="btn no" href="'+h(D.listUrl)+'">今回は送らない（一覧へ）</a></div>');
   }
-  if(!body){subj="【株式会社Signs】物件概要書のご送付";body=makeBody();}
+  if(!body){subj="【株式会社Signs】物件概要書のご送付"+(D.rno?"（受付No."+D.rno+"）":"");body=makeBody();}
   show('<div class="card"><div class="prog">手順 2／3　メールの文面の確認</div>'+dots(2)
     +'<div class="q">この文面で送ってよいですか？</div><div class="hint">直したいところがあれば、そのまま書きかえられます。</div>'
     +'<div class="hint">件名</div><input type="text" id="sj" value="'+h(subj)+'">'
@@ -199,7 +199,7 @@ function doSend(){
 function doneView(now){
   show('<div class="card"><div class="ok"><b>'+(now?'送信しました！':'この資料請求は、もう送信してあります。')+'</b><br>'+h(D.sent)+'</div>'
     +'<p>このあとのやりとりは、いつもの<b>Gmail</b>で行えます。</p>'
-    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、川又様のGmailに届きます。</div></div>'
+    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、それまでのやりとりを付けて、川又様のGmailに届きます。<br>・その届いたメールに「返信」すれば、相手に届きます。</div></div>'
     +replies()+'<div class="card"><a class="btn no" href="'+h(D.listUrl)+'">資料請求の一覧を見る</a></div>');
 }
 function replies(){
