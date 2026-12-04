@@ -121,8 +121,7 @@ function chosen(){return D.items.filter(function(x){return pick[x.no];});}
 function makeBody(){
   var l=chosen().map(function(x){return "・"+(x.kind||"物件")+"／"+(x.area||"")+"／"+x.price;}).join("\n");
   return D.company+"\nご担当者様\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\nこのたびはお問い合わせいただき、ありがとうございます。\nご依頼の物件の概要書をお送りいたします。\n\n"+l
-    +"\n\nご質問・内見のご希望などは、下のお問い合わせフォームからお気軽にお送りください。\n"+D.formUrl
-    +"\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
+    +"\n\nご質問・内見のご希望などは、このメールにそのままご返信ください。\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
 }
 function bodyStep(){
   if(!chosen().length){
@@ -159,7 +158,7 @@ function doSend(){
 function doneView(now){
   show('<div class="card"><div class="ok"><b>'+(now?'送信しました！':'この資料請求は、もう送信してあります。')+'</b><br>'+h(D.sent)+'</div>'
     +'<p>このあとのやりとりは、いつもの<b>Gmail</b>で行えます。</p>'
-    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、川又様のGmailに届きます。<br>・相手がお問い合わせフォームから送ると、「問い合わせが来ました」というメールが届きます。</div></div>'
+    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、川又様のGmailに届きます。</div></div>'
     +replies()+'<div class="card"><a class="btn no" href="'+h(D.listUrl)+'">資料請求の一覧を見る</a></div>');
 }
 function replies(){
