@@ -44,7 +44,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   var ng = function () {}, o = {
     withFailureHandler: function (x) { ng = x; return o; }
   };
-  ["admData", "admSend", "formData", "formSubmit"].forEach(function (n) {
+  ["admData", "admSend", "admUpload", "admRemove", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
       fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
@@ -100,22 +100,63 @@ function intro(){
 function itemStep(){
   var x=D.items[step];
   if(!x) return bodyStep();
+  var no="'"+h(x.no)+"'";
   var top='<div class="prog">手順 1／3　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
   var info='<div class="big">'+h(x.name||x.area)+'</div>'
     +'<div class="info"><b>種別</b>'+h(x.kind)+'<br><b>場所</b>'+h(x.addr||x.area)+'<br><b>価格</b>'+h(x.price)+'<br><b>ご希望</b>'+h(x.want)+'<br><b>送り主</b>'+h(x.sender)+'</div>';
-  var q;
-  if(x.ok){
-    q='<div class="hint">① 下の青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>'
-      +openBtn(x.mail,"元のメールを開く")+openBtn(x.pub,"送る用の概要書を開く")
-      +'<div class="q">元のメールと見比べて、<br>概要書の内容は合っていますか？</div>'
-      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=true;step++;itemStep()">はい、合っている（送る）</button>'
-      +'<button class="btn no" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">いいえ、今回は送らない</button>';
+  var can=x.ok||!!x.rep, q='';
+  if(x.ok) q+='<div class="hint">① 青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>';
+  else q+='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>手元に概要書があれば、下の「概要書を差し替える」で入れると送れます。</div>';
+  q+=openBtn(x.mail,"元のメールを開く")+(x.ok?openBtn(x.pub,"送る用の概要書を開く"):'');
+  q+='<div class="q" style="font-size:19px;margin-top:18px">② 必要なら、ファイルを入れかえたり、足したりできます</div>'+files(x);
+  if(can){
+    q+='<div class="q" style="margin-top:18px">③ この内容で送りますか？</div>'
+      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">はい、送る</button>'
+      +'<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">いいえ、今回は送らない</button>';
   }else{
-    q='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>今回は送れません。あとで別にお送りください。</div>'
-      +openBtn(x.mail,"元のメールを開く")
-      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">わかった、次へ</button>';
+    q+='<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">今回は送らない（次へ）</button>';
   }
   show('<div class="card">'+top+info+q+'<button class="btn back" onclick="if(step>0){step--;itemStep()}else{intro()}">ひとつ前に戻る</button></div>');
+}
+function files(x){
+  var no="'"+h(x.no)+"'", s='<div class="info"><b>概要書</b>';
+  if(x.rep) s+='📎 '+h(x.rep)+'（差し替え）<br><a href="#" onclick="rm('+no+',\'replace\',\'\');return false">'+(x.ok?'差し替えをやめて、元の概要書に戻す':'取り消す')+'</a>';
+  else s+=x.ok?'自動で作った概要書':'まだありません';
+  if(x.extras&&x.extras.length){
+    s+='<br><br><b>追加資料</b>';
+    x.extras.forEach(function(e){s+='<br>📎 '+h(e.name)+'　<a href="#" onclick="rm('+no+',\'extra\',\''+h(e.id)+'\');return false">取り消す</a>';});
+  }
+  s+='</div>';
+  s+='<label class="btn open">概要書を差し替える<input type="file" accept=".pdf,image/*" style="display:none" onchange="up('+no+',\'replace\',this)"></label>';
+  s+='<label class="btn open">資料を追加する<input type="file" multiple style="display:none" onchange="up('+no+',\'extra\',this)"></label>';
+  return s;
+}
+function setItem(it){for(var k=0;k<D.items.length;k++){if(D.items[k].no===it.no)D.items[k]=it;}}
+function up(no,kind,inp){
+  var fs=[].slice.call(inp.files||[]); if(!fs.length) return;
+  if(kind==="replace") fs=fs.slice(0,1);
+  for(var k=0;k<fs.length;k++){ if(fs[k].size>10*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（10MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
+  var i=0;
+  (function next(){
+    if(i>=fs.length) return itemStep();
+    var f=fs[i++], r=new FileReader();
+    wait("ファイルを入れています…（"+i+"／"+fs.length+"）");
+    r.onload=function(){
+      var b64=String(r.result).split(",")[1]||"";
+      google.script.run.withSuccessHandler(function(res){
+        if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
+        setItem(res.item); next();
+      }).withFailureHandler(fail).admUpload(T,no,kind,f.name,f.type,b64);
+    };
+    r.readAsDataURL(f);
+  })();
+}
+function rm(no,kind,id){
+  wait("取り消しています…");
+  google.script.run.withSuccessHandler(function(res){
+    if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
+    setItem(res.item); itemStep();
+  }).withFailureHandler(fail).admRemove(T,no,kind,id);
 }
 function chosen(){return D.items.filter(function(x){return pick[x.no];});}
 function makeBody(){
@@ -139,10 +180,10 @@ function bodyStep(){
 }
 function keep(){var a=document.getElementById("sj"),b=document.getElementById("bd");if(a)subj=a.value;if(b)body=b.value;}
 function sendStep(){
-  var l='';chosen().forEach(function(x){l+='<div class="info">📎 '+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</div>';});
+  var l='',cnt=0;chosen().forEach(function(x){l+='<div class="info"><b>'+h(x.kind)+'／'+h(x.area)+'</b><br>📎 '+(x.rep?h(x.rep):'概要書（自動で作ったもの）');cnt++;(x.extras||[]).forEach(function(e){l+='<br>📎 '+h(e.name);cnt++;});l+='</div>';});
   show('<div class="card"><div class="prog">手順 3／3　送信</div>'+dots(3)
     +'<div class="info"><b>送り先</b>'+h(D.company)+'<br>'+h(D.email)+'</div>'
-    +'<div class="hint">つける概要書（'+chosen().length+'件）</div>'+l
+    +'<div class="hint">つけるファイル（'+cnt+'個）</div>'+l
     +'<div class="q">この内容で送信しますか？</div>'
     +'<button class="btn yes" onclick="doSend()">送信する</button>'
     +'<button class="btn back" onclick="bodyStep()">ひとつ前に戻る</button></div>');
