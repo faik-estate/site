@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>株式会社Signs</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",sans-serif;background:#f4f1ea;color:#1d2433;font-size:19px;line-height:1.7}
+header{background:#1f3864;color:#fff;padding:16px 18px}
+header .t{font-size:22px;font-weight:bold}
+header .s{font-size:15px;opacity:.9}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 1px 8px rgba(0,0,0,.08)}
+.prog{font-size:16px;font-weight:bold;color:#c55a11;margin-bottom:6px}
+.dots{display:flex;gap:6px;margin-bottom:14px}.dots i{flex:1;height:8px;border-radius:4px;background:#e2ddd0}.dots i.on{background:#c55a11}
+.q{font-size:23px;font-weight:bold;color:#1f3864;margin:6px 0 14px;line-height:1.5}
+.big{font-size:22px;font-weight:bold;line-height:1.4}
+.sub{font-size:17px;color:#4a5568}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:18px 14px;font-size:21px;font-weight:bold;margin:12px 0;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+.yes{background:#c55a11;color:#fff}.no{background:#fff;color:#1d2433;border:3px solid #9aa3b5}.back{background:none;color:#4a5568;font-size:17px;font-weight:normal;text-decoration:underline;padding:8px}
+.open{background:#1f3864;color:#fff;font-size:18px;padding:14px}
+.info{background:#f7f5ef;border-radius:10px;padding:12px 14px;font-size:17px;margin:10px 0}
+.info b{display:inline-block;min-width:4.5em;color:#4a5568;font-weight:normal}
+.warn{background:#fff4e5;border-left:6px solid #c55a11;padding:14px;border-radius:8px;font-size:18px}
+.ok{background:#e8f5e9;border-left:6px solid #2e7d32;padding:14px;border-radius:8px;font-size:18px}
+.hint{font-size:16px;color:#4a5568;margin:4px 0 10px}
+input[type=text],textarea{width:100%;font-size:18px;padding:12px;border:2px solid #c9c2ae;border-radius:10px;font-family:inherit;line-height:1.6}
+textarea{min-height:380px}
+.chk label{display:flex;align-items:center;gap:12px;padding:14px;border:2px solid #c9c2ae;border-radius:12px;margin:10px 0;font-size:20px;background:#fff}
+.chk input{width:28px;height:28px}
+.item{display:block;text-decoration:none;color:inherit}
+.badge{display:inline-block;font-size:15px;padding:2px 10px;border-radius:12px;background:#eef1f6;margin-left:6px}
+.badge.new{background:#c55a11;color:#fff}.badge.done{background:#2e7d32;color:#fff}.badge.ask{background:#1f3864;color:#fff}
+</style>
+</head>
+<body>
+<header><div class="t" id="ttl">読み込んでいます…</div><div class="s" id="sub"></div></header>
+<main id="app"><div class="card">読み込んでいます。少しお待ちください…</div></main>
+<script>
+var API = "https://script.google.com/macros/s/AKfycby-oUmox6MjGmJLluRVFN1ZA9Je1vfZf72vq7MvsJE6x4Tkvy-UnBN6JU4xoH3izw/exec";
+var google = {script: {run: {withSuccessHandler: function (ok) {
+  var ng = function () {}, o = {
+    withFailureHandler: function (x) { ng = x; return o; }
+  };
+  ["admData", "admSend", "formData", "formSubmit"].forEach(function (n) {
+    o[n] = function () {
+      var args = [].slice.call(arguments);
+      fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.__err) ng(new Error(j.__err)); else ok(j); })
+        .catch(function () { ng(new Error("通信がうまくいきませんでした。電波のよいところで、ページを開き直してください。")); });
+    };
+  });
+  return o;
+}}}};
+var T = (new URLSearchParams(location.search).get("t") || "").replace(/[^0-9a-f]/g, "");
+var MODE = /\/q\//.test(location.pathname) ? "form" : "adm";
+var D = null, step = 0, pick = {}, subj = "", body = "", app = document.getElementById("app");
+function h(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function show(x){app.innerHTML=x;window.scrollTo(0,0);}
+function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
+function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、ページを開き直してください。</div>');}
+function head(t,s){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
+function dots(n){var s='<div class="dots">';for(var i=1;i<=3;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
+function openBtn(url,label){return url?'<a class="btn open" href="'+h(url)+'" target="_blank">'+h(label)+'</a>':'';}
+function start(){
+  if(MODE==="form") return formStart();
+  google.script.run.withSuccessHandler(function(d){D=d;
+    if(d.err){head("資料請求");return show('<div class="card warn">'+h(d.err)+'</div>');}
+    if(d.list) return listView();
+    head("資料請求："+d.company,d.when+" に届きました");
+    if(d.sent) return doneView();
+    D.items.forEach(function(x){pick[x.no]=false;});
+    intro();
+  }).withFailureHandler(fail).admData(T);
+}
+function listView(){
+  head("資料請求の一覧","新しいものが上です");
+  var s='';
+  if(!D.list.length) s='<div class="card">まだ資料請求はありません。</div>';
+  D.list.forEach(function(x){
+    var b=x.status==="送信済"?'<span class="badge done">送信済み</span>':(x.status==="問い合わせあり"?'<span class="badge ask">問い合わせあり</span>':'<span class="badge new">まだ送っていません</span>');
+    s+='<a class="card item" href="'+h(x.url)+'"><div class="big">'+h(x.company)+b+'</div><div class="sub">'+h(x.when)+'　物件 '+x.n+'件'+(x.replies?'　問い合わせ '+x.replies+'件':'')+'</div></a>';
+  });
+  show(s);
+}
+function intro(){
+  var list='';D.items.forEach(function(x,i){list+='<div class="info">'+(i+1)+'．'+h(x.name||x.area)+'<br><span class="sub">'+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</span></div>';});
+  show('<div class="card"><div class="big">'+h(D.company)+' から<br>資料請求が来ました</div>'
+    +'<div class="info"><b>メール</b>'+h(D.email)+'<br><b>ページ</b>約'+h(D.minutes)+'分 見ていました</div>'
+    +'<div class="q" style="font-size:19px">ほしいと言っている物件（'+D.items.length+'件）</div>'+list
+    +(D.note?'<div class="info"><b>ひとこと</b><br>'+h(D.note).replace(/\n/g,"<br>")+'</div>':'')
+    +'</div>'+replies()
+    +'<div class="card"><div class="q">この資料請求に、いま対応しますか？</div>'
+    +'<button class="btn yes" onclick="step=0;itemStep()">はい、はじめる</button>'
+    +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a></div>');
+}
+function itemStep(){
+  var x=D.items[step];
+  if(!x) return bodyStep();
+  var top='<div class="prog">手順 1／3　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
+  var info='<div class="big">'+h(x.name||x.area)+'</div>'
+    +'<div class="info"><b>種別</b>'+h(x.kind)+'<br><b>場所</b>'+h(x.addr||x.area)+'<br><b>価格</b>'+h(x.price)+'<br><b>ご希望</b>'+h(x.want)+'<br><b>送り主</b>'+h(x.sender)+'</div>';
+  var q;
+  if(x.ok){
+    q='<div class="hint">① 下の青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>'
+      +openBtn(x.mail,"元のメールを開く")+openBtn(x.pub,"送る用の概要書を開く")
+      +'<div class="q">元のメールと見比べて、<br>概要書の内容は合っていますか？</div>'
+      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=true;step++;itemStep()">はい、合っている（送る）</button>'
+      +'<button class="btn no" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">いいえ、今回は送らない</button>';
+  }else{
+    q='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>今回は送れません。あとで別にお送りください。</div>'
+      +openBtn(x.mail,"元のメールを開く")
+      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">わかった、次へ</button>';
+  }
+  show('<div class="card">'+top+info+q+'<button class="btn back" onclick="if(step>0){step--;itemStep()}else{intro()}">ひとつ前に戻る</button></div>');
+}
+function chosen(){return D.items.filter(function(x){return pick[x.no];});}
+function makeBody(){
+  var l=chosen().map(function(x){return "・"+(x.kind||"物件")+"／"+(x.area||"")+"／"+x.price;}).join("\n");
+  return D.company+"\nご担当者様\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\nこのたびはお問い合わせいただき、ありがとうございます。\nご依頼の物件の概要書をお送りいたします。\n\n"+l
+    +"\n\nご質問・内見のご希望などは、下のお問い合わせフォームからお気軽にお送りください。\n"+D.formUrl
+    +"\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
+}
+function bodyStep(){
+  if(!chosen().length){
+    return show('<div class="card"><div class="warn">送る物件が1件もありません。</div><div class="q">どうしますか？</div>'
+      +'<button class="btn yes" onclick="step=0;itemStep()">もう一度、物件を見直す</button><a class="btn no" href="'+h(D.listUrl)+'">今回は送らない（一覧へ）</a></div>');
+  }
+  if(!body){subj="【株式会社Signs】物件概要書のご送付";body=makeBody();}
+  show('<div class="card"><div class="prog">手順 2／3　メールの文面の確認</div>'+dots(2)
+    +'<div class="q">この文面で送ってよいですか？</div><div class="hint">直したいところがあれば、そのまま書きかえられます。</div>'
+    +'<div class="hint">件名</div><input type="text" id="sj" value="'+h(subj)+'">'
+    +'<div class="hint" style="margin-top:12px">本文</div><textarea id="bd">'+h(body)+'</textarea>'
+    +'<button class="btn yes" onclick="keep();sendStep()">はい、この文面でよい</button>'
+    +'<button class="btn no" onclick="body=makeBody();bodyStep()">文面を最初の形に戻す</button>'
+    +'<button class="btn back" onclick="keep();step=D.items.length-1;itemStep()">ひとつ前に戻る</button></div>');
+}
+function keep(){var a=document.getElementById("sj"),b=document.getElementById("bd");if(a)subj=a.value;if(b)body=b.value;}
+function sendStep(){
+  var l='';chosen().forEach(function(x){l+='<div class="info">📎 '+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</div>';});
+  show('<div class="card"><div class="prog">手順 3／3　送信</div>'+dots(3)
+    +'<div class="info"><b>送り先</b>'+h(D.company)+'<br>'+h(D.email)+'</div>'
+    +'<div class="hint">つける概要書（'+chosen().length+'件）</div>'+l
+    +'<div class="q">この内容で送信しますか？</div>'
+    +'<button class="btn yes" onclick="doSend()">送信する</button>'
+    +'<button class="btn back" onclick="bodyStep()">ひとつ前に戻る</button></div>');
+}
+function doSend(){
+  wait("送信しています…");
+  var nos=chosen().map(function(x){return x.no;});
+  google.script.run.withSuccessHandler(function(r){
+    if(!r.ok) return show('<div class="card warn">'+h(r.msg)+'</div><a class="btn no" href="'+h(D.listUrl)+'">一覧へ</a>');
+    D.sent=r.when; doneView(true);
+  }).withFailureHandler(fail).admSend(T,nos,subj,body);
+}
+function doneView(now){
+  show('<div class="card"><div class="ok"><b>'+(now?'送信しました！':'この資料請求は、もう送信してあります。')+'</b><br>'+h(D.sent)+'</div>'
+    +'<p>このあとのやりとりは、いつもの<b>Gmail</b>で行えます。</p>'
+    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、川又様のGmailに届きます。<br>・相手がお問い合わせフォームから送ると、「問い合わせが来ました」というメールが届きます。</div></div>'
+    +replies()+'<div class="card"><a class="btn no" href="'+h(D.listUrl)+'">資料請求の一覧を見る</a></div>');
+}
+function replies(){
+  if(!D.replies||!D.replies.length) return '';
+  var s='<div class="card"><div class="q">お問い合わせフォームから届いた内容</div>';
+  D.replies.slice().reverse().forEach(function(r){
+    s+='<div class="info"><b>日時</b>'+h(r.when)+'<br><b>ご用件</b>'+h(r.kinds||"なし")+'<br>'+h(r.text||"").replace(/\n/g,"<br>")+'</div>';
+  });
+  s+='<a class="btn yes" href="mailto:'+h(D.email)+'?subject='+encodeURIComponent("Re: 【株式会社Signs】物件概要書のご送付")+'">Gmailで返信する</a></div>';
+  return s;
+}
+function formStart(){
+  head("お問い合わせ","株式会社Signs　川又");
+  google.script.run.withSuccessHandler(function(d){D=d;
+    if(d.err) return show('<div class="card warn">'+h(d.err)+'</div>');
+    var l='';d.items.forEach(function(x){l+='<div class="info">'+h(x)+'</div>';});
+    var ks=["内見をしたい","価格・条件の相談をしたい","追加の資料がほしい","購入を検討したい","その他"];
+    var c='';ks.forEach(function(k){c+='<label><input type="checkbox" value="'+h(k)+'"> '+h(k)+'</label>';});
+    show('<div class="card"><div class="big">'+h(d.company)+' 様</div><div class="sub">お送りした物件</div>'+l+'</div>'
+      +'<div class="card"><div class="q">ご用件を選んでください</div><div class="hint">いくつ選んでもかまいません。</div><div class="chk" id="ks">'+c+'</div>'
+      +'<div class="q" style="margin-top:18px">ご質問・ご希望の日時など</div><textarea id="tx" style="min-height:180px" placeholder="例）来週の平日に内見したいです。"></textarea>'
+      +'<button class="btn yes" onclick="formSend()">送信する</button></div>');
+  }).withFailureHandler(fail).formData(T);
+}
+function formSend(){
+  var ks=[].slice.call(document.querySelectorAll("#ks input:checked")).map(function(i){return i.value;});
+  var tx=document.getElementById("tx").value;
+  wait("送信しています…");
+  google.script.run.withSuccessHandler(function(r){
+    if(!r.ok) return show('<div class="card warn">'+h(r.msg)+'</div><button class="btn no" onclick="formStart()">戻る</button>');
+    show('<div class="card"><div class="ok"><b>送信しました。</b><br>ありがとうございます。担当の川又より、折り返しご連絡いたします。</div></div>');
+  }).withFailureHandler(fail).formSubmit(T,ks,tx);
+}
+start();
+</script>
+</body>
+</html>
