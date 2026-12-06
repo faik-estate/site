@@ -32,6 +32,8 @@ textarea{min-height:380px}
 .chk input{width:28px;height:28px}
 .item{display:block;text-decoration:none;color:inherit}
 .badge{display:inline-block;font-size:15px;padding:2px 10px;border-radius:12px;background:#eef1f6;margin-left:6px}
+.w{display:inline-block;font-size:17px;font-weight:bold;padding:4px 14px;border-radius:14px;margin:4px 6px 4px 0;background:#eef1f6;color:#1d2433}.w.hot{background:#c55a11;color:#fff}
+textarea.note{min-height:200px}
 .badge.new{background:#c55a11;color:#fff}.badge.done{background:#2e7d32;color:#fff}.badge.ask{background:#1f3864;color:#fff}
 </style>
 </head>
@@ -44,7 +46,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   var ng = function () {}, o = {
     withFailureHandler: function (x) { ng = x; return o; }
   };
-  ["admData", "admSend", "formData", "formSubmit"].forEach(function (n) {
+  ["admData", "admSend", "admUpload", "admRemove", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
       fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
@@ -57,8 +59,23 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
 }}}};
 var T = (new URLSearchParams(location.search).get("t") || "").replace(/[^0-9a-f]/g, "");
 var MODE = /\/q\//.test(location.pathname) ? "form" : "adm";
+var NOTE = {}; try { NOTE = JSON.parse(localStorage.getItem("note_" + T) || "{}") || {}; } catch (e) {}
 var D = null, step = 0, pick = {}, subj = "", body = "", app = document.getElementById("app");
 function h(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function wl(x){return (x&&x.length)?x:["概要書"];}
+function hot(x){return wl(x.wants).filter(function(w){return w!=="概要書";});}
+function wb(ws){return wl(ws).map(function(w){return '<span class="w'+(w!=="概要書"?' hot':'')+'">'+h(w)+'</span>';}).join('');}
+function saveNote(no,v){NOTE[no]=v;body="";try{localStorage.setItem("note_"+T,JSON.stringify(NOTE));}catch(e){}}
+function pasteFiles(no,ev){
+  var cd=ev.clipboardData; if(!cd) return;
+  var fs=[].slice.call(cd.files||[]);
+  if(!fs.length){[].slice.call(cd.items||[]).forEach(function(it){if(it.kind==="file"){var f=it.getAsFile();if(f)fs.push(f);}});}
+  if(!fs.length) return;
+  ev.preventDefault();
+  var ta=document.getElementById("nt"); if(ta) saveNote(no,ta.value);
+  fs=fs.map(function(f,i){var ext=(f.type.split("/")[1]||"bin").replace("jpeg","jpg");return (f.name&&f.name!=="image.png")?f:new File([f],"貼り付け資料"+(i+1)+"."+ext,{type:f.type});});
+  up(no,"extra",{files:fs});
+}
 function show(x){app.innerHTML=x;window.scrollTo(0,0);}
 function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
 function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、ページを開き直してください。</div>');}
@@ -82,14 +99,16 @@ function listView(){
   if(!D.list.length) s='<div class="card">まだ資料請求はありません。</div>';
   D.list.forEach(function(x){
     var b=x.status==="送信済"?'<span class="badge done">送信済み</span>':(x.status==="問い合わせあり"?'<span class="badge ask">問い合わせあり</span>':'<span class="badge new">まだ送っていません</span>');
-    s+='<a class="card item" href="'+h(x.url)+'"><div class="big">'+h(x.company)+b+'</div><div class="sub">'+h(x.when)+'　物件 '+x.n+'件'+(x.replies?'　問い合わせ '+x.replies+'件':'')+'</div></a>';
+    s+='<a class="card item" href="'+h(x.url)+'"><div class="big">'+h(x.company)+b+'</div><div class="sub">'+h(x.when)+'　物件 '+x.n+'件'+(x.replies?'　問い合わせ '+x.replies+'件':'')+'</div><div>'+wb(x.wants)+'</div></a>';
   });
   show(s);
 }
 function intro(){
-  var list='';D.items.forEach(function(x,i){list+='<div class="info">'+(i+1)+'．'+h(x.name||x.area)+'<br><span class="sub">'+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</span></div>';});
+  var list='';D.items.forEach(function(x,i){list+='<div class="info">'+(i+1)+'．'+h(x.name||x.area)+'<br><span class="sub">'+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</span><br><span class="sub">ほしい資料：</span>'+wb(x.wants)+'</div>';});
+  var ex=[];D.items.forEach(function(x){hot(x).forEach(function(w){if(ex.indexOf(w)<0)ex.push(w);});});
   show('<div class="card"><div class="big">'+h(D.company)+' から<br>資料請求が来ました</div>'
     +'<div class="info"><b>メール</b>'+h(D.email)+'<br><b>ページ</b>約'+h(D.minutes)+'分 見ていました</div>'
+    +(ex.length?'<div class="warn"><b>概要書のほかに「'+h(ex.join('・'))+'」もほしいそうです。</b><br>このあと物件ごとに、打ち込み・貼り付けをする場所が出てきます。</div>':'')
     +'<div class="q" style="font-size:19px">ほしいと言っている物件（'+D.items.length+'件）</div>'+list
     +(D.note?'<div class="info"><b>ひとこと</b><br>'+h(D.note).replace(/\n/g,"<br>")+'</div>':'')
     +'</div>'+replies()
@@ -100,36 +119,81 @@ function intro(){
 function itemStep(){
   var x=D.items[step];
   if(!x) return bodyStep();
+  var no="'"+h(x.no)+"'";
   var top='<div class="prog">手順 1／3　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
   var info='<div class="big">'+h(x.name||x.area)+'</div>'
-    +'<div class="info"><b>種別</b>'+h(x.kind)+'<br><b>場所</b>'+h(x.addr||x.area)+'<br><b>価格</b>'+h(x.price)+'<br><b>ご希望</b>'+h(x.want)+'<br><b>送り主</b>'+h(x.sender)+'</div>';
-  var q;
-  if(x.ok){
-    q='<div class="hint">① 下の青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>'
-      +openBtn(x.mail,"元のメールを開く")+openBtn(x.pub,"送る用の概要書を開く")
-      +'<div class="q">元のメールと見比べて、<br>概要書の内容は合っていますか？</div>'
-      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=true;step++;itemStep()">はい、合っている（送る）</button>'
-      +'<button class="btn no" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">いいえ、今回は送らない</button>';
+    +'<div class="info"><b>種別</b>'+h(x.kind)+'<br><b>場所</b>'+h(x.addr||x.area)+'<br><b>価格</b>'+h(x.price)+'<br><b>送り主</b>'+h(x.sender)+'</div>';
+  var hw=hot(x);
+  info+='<div class="q" style="font-size:19px;margin:14px 0 4px">先方がほしい資料</div><div>'+wb(x.wants)+'</div>';
+  var can=x.ok||!!x.rep, q='';
+  if(x.ok) q+='<div class="hint">① 青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>';
+  else q+='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>手元に概要書があれば、下の「概要書を差し替える」で入れると送れます。</div>';
+  q+=openBtn(x.mail,"元のメールを開く")+(x.ok?openBtn(x.pub,"送る用の概要書を開く"):'');
+  q+='<div class="q" style="font-size:19px;margin-top:18px">② 必要なら、ファイルを入れかえたり、足したりできます</div>'+files(x);
+  q+='<div class="q" style="font-size:19px;margin-top:18px">'+(hw.length?'③ 「'+h(hw.join('・'))+'」の中身を、ここに打ち込むか貼り付けてください':'③ 書き足すことがあれば、ここに打ち込んでください（なくても大丈夫）')+'</div>'
+    +'<div class="hint">エクセルの表や文章は、そのまま貼り付けられます。<br>写真やPDFを貼り付けると、メールにファイルとしてつきます。<br>ここに書いた内容は、メールの本文に入ります。</div>'
+    +'<textarea class="note" id="nt" placeholder="例）レントロール&#10;1F 店舗　月額 350,000円&#10;2F 事務所　月額 220,000円" oninput="saveNote('+no+',this.value)" onpaste="pasteFiles('+no+',event)">'+h(NOTE[x.no]||'')+'</textarea>';
+  if(can){
+    q+='<div class="q" style="margin-top:18px">④ この内容で送りますか？</div>'
+      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">はい、送る</button>'
+      +'<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">いいえ、今回は送らない</button>';
   }else{
-    q='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>今回は送れません。あとで別にお送りください。</div>'
-      +openBtn(x.mail,"元のメールを開く")
-      +'<button class="btn yes" onclick="pick[\''+h(x.no)+'\']=false;step++;itemStep()">わかった、次へ</button>';
+    q+='<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">今回は送らない（次へ）</button>';
   }
   show('<div class="card">'+top+info+q+'<button class="btn back" onclick="if(step>0){step--;itemStep()}else{intro()}">ひとつ前に戻る</button></div>');
 }
+function files(x){
+  var no="'"+h(x.no)+"'", s='<div class="info"><b>概要書</b>';
+  if(x.rep) s+='📎 '+h(x.rep)+'（差し替え）<br><a href="#" onclick="rm('+no+',\'replace\',\'\');return false">'+(x.ok?'差し替えをやめて、元の概要書に戻す':'取り消す')+'</a>';
+  else s+=x.ok?'自動で作った概要書':'まだありません';
+  if(x.extras&&x.extras.length){
+    s+='<br><br><b>追加資料</b>';
+    x.extras.forEach(function(e){s+='<br>📎 '+h(e.name)+'　<a href="#" onclick="rm('+no+',\'extra\',\''+h(e.id)+'\');return false">取り消す</a>';});
+  }
+  s+='</div>';
+  s+='<label class="btn open">概要書を差し替える<input type="file" accept=".pdf,image/*" style="display:none" onchange="up('+no+',\'replace\',this)"></label>';
+  s+='<label class="btn open">資料を追加する<input type="file" multiple style="display:none" onchange="up('+no+',\'extra\',this)"></label>';
+  return s;
+}
+function setItem(it){for(var k=0;k<D.items.length;k++){if(D.items[k].no===it.no)D.items[k]=it;}}
+function up(no,kind,inp){
+  var fs=[].slice.call(inp.files||[]); if(!fs.length) return;
+  if(kind==="replace") fs=fs.slice(0,1);
+  for(var k=0;k<fs.length;k++){ if(fs[k].size>10*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（10MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
+  var i=0;
+  (function next(){
+    if(i>=fs.length) return itemStep();
+    var f=fs[i++], r=new FileReader();
+    wait("ファイルを入れています…（"+i+"／"+fs.length+"）");
+    r.onload=function(){
+      var b64=String(r.result).split(",")[1]||"";
+      google.script.run.withSuccessHandler(function(res){
+        if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
+        setItem(res.item); next();
+      }).withFailureHandler(fail).admUpload(T,no,kind,f.name,f.type,b64);
+    };
+    r.readAsDataURL(f);
+  })();
+}
+function rm(no,kind,id){
+  wait("取り消しています…");
+  google.script.run.withSuccessHandler(function(res){
+    if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
+    setItem(res.item); itemStep();
+  }).withFailureHandler(fail).admRemove(T,no,kind,id);
+}
 function chosen(){return D.items.filter(function(x){return pick[x.no];});}
 function makeBody(){
-  var l=chosen().map(function(x){return "・"+(x.kind||"物件")+"／"+(x.area||"")+"／"+x.price;}).join("\n");
-  return D.company+"\nご担当者様\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\nこのたびはお問い合わせいただき、ありがとうございます。\nご依頼の物件の概要書をお送りいたします。\n\n"+l
-    +"\n\nご質問・内見のご希望などは、下のお問い合わせフォームからお気軽にお送りください。\n"+D.formUrl
-    +"\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
+  var l=chosen().map(function(x){var n=String(NOTE[x.no]||"").replace(/\s+$/,"");return "・"+(x.kind||"物件")+"／"+(x.area||"")+"／"+x.price+(n?"\n\n【"+(hot(x).join("・")||"補足")+"】\n"+n+"\n":"");}).join("\n");
+  return D.company+"\nご担当者様\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\nこのたびはお問い合わせいただき、ありがとうございます。\nご依頼の物件の資料をお送りいたします。\n\n"+l
+    +"\n\nご質問・内見のご希望などは、このメールにそのままご返信ください。\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
 }
 function bodyStep(){
   if(!chosen().length){
     return show('<div class="card"><div class="warn">送る物件が1件もありません。</div><div class="q">どうしますか？</div>'
       +'<button class="btn yes" onclick="step=0;itemStep()">もう一度、物件を見直す</button><a class="btn no" href="'+h(D.listUrl)+'">今回は送らない（一覧へ）</a></div>');
   }
-  if(!body){subj="【株式会社Signs】物件概要書のご送付";body=makeBody();}
+  if(!body){subj="【株式会社Signs】物件概要書のご送付"+(D.rno?"（受付No."+D.rno+"）":"");body=makeBody();}
   show('<div class="card"><div class="prog">手順 2／3　メールの文面の確認</div>'+dots(2)
     +'<div class="q">この文面で送ってよいですか？</div><div class="hint">直したいところがあれば、そのまま書きかえられます。</div>'
     +'<div class="hint">件名</div><input type="text" id="sj" value="'+h(subj)+'">'
@@ -140,10 +204,10 @@ function bodyStep(){
 }
 function keep(){var a=document.getElementById("sj"),b=document.getElementById("bd");if(a)subj=a.value;if(b)body=b.value;}
 function sendStep(){
-  var l='';chosen().forEach(function(x){l+='<div class="info">📎 '+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</div>';});
+  var l='',cnt=0;chosen().forEach(function(x){l+='<div class="info"><b>'+h(x.kind)+'／'+h(x.area)+'</b><br>📎 '+(x.rep?h(x.rep):'概要書（自動で作ったもの）');cnt++;(x.extras||[]).forEach(function(e){l+='<br>📎 '+h(e.name);cnt++;});if(NOTE[x.no])l+='<br>📝 打ち込んだ内容（本文に入っています）';l+='</div>';});
   show('<div class="card"><div class="prog">手順 3／3　送信</div>'+dots(3)
     +'<div class="info"><b>送り先</b>'+h(D.company)+'<br>'+h(D.email)+'</div>'
-    +'<div class="hint">つける概要書（'+chosen().length+'件）</div>'+l
+    +'<div class="hint">つけるファイル（'+cnt+'個）</div>'+l
     +'<div class="q">この内容で送信しますか？</div>'
     +'<button class="btn yes" onclick="doSend()">送信する</button>'
     +'<button class="btn back" onclick="bodyStep()">ひとつ前に戻る</button></div>');
@@ -159,7 +223,7 @@ function doSend(){
 function doneView(now){
   show('<div class="card"><div class="ok"><b>'+(now?'送信しました！':'この資料請求は、もう送信してあります。')+'</b><br>'+h(D.sent)+'</div>'
     +'<p>このあとのやりとりは、いつもの<b>Gmail</b>で行えます。</p>'
-    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、川又様のGmailに届きます。<br>・相手がお問い合わせフォームから送ると、「問い合わせが来ました」というメールが届きます。</div></div>'
+    +'<div class="info">・送ったメールは、川又様のGmailにも届いています。<br>・相手が返信すると、それまでのやりとりを付けて、川又様のGmailに届きます。<br>・その届いたメールに「返信」すれば、相手に届きます。</div></div>'
     +replies()+'<div class="card"><a class="btn no" href="'+h(D.listUrl)+'">資料請求の一覧を見る</a></div>');
 }
 function replies(){
