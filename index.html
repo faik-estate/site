@@ -41,8 +41,9 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding:14px}
   var t = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-f]/g, '');
   if (!t) return;
   var f = document.getElementById('view');
-  var c = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9]/g, '').slice(0, 6);
-  f.src = APP + '?t=' + t + (c ? '&c=' + c : '');
+  var q = new URLSearchParams(location.search);
+  var c = (q.get('k') || q.get('c') || '').replace(/[^0-9]/g, '').slice(0, 6); // 「c」はGoogle側で使えない名前なので「k」で渡す
+  f.src = APP + '?t=' + t + (c ? '&k=' + c : '');
   if (c) try { history.replaceState(null, '', location.pathname + '?t=' + t); } catch (e) {}
   f.style.display = 'block';
   document.getElementById('top').style.display = 'none';
