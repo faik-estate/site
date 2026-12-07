@@ -159,7 +159,7 @@ function setItem(it){for(var k=0;k<D.items.length;k++){if(D.items[k].no===it.no)
 function up(no,kind,inp){
   var fs=[].slice.call(inp.files||[]); if(!fs.length) return;
   if(kind==="replace") fs=fs.slice(0,1);
-  for(var k=0;k<fs.length;k++){ if(fs[k].size>10*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（10MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
+  for(var k=0;k<fs.length;k++){ if(fs[k].size>20*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（20MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
   var i=0;
   (function next(){
     if(i>=fs.length) return itemStep();
