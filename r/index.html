@@ -49,10 +49,13 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   ["admData", "admSend", "admUpload", "admRemove", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
-      fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.__err) ng(new Error(j.__err)); else ok(j); })
-        .catch(function () { ng(new Error("通信がうまくいきませんでした。電波のよいところで、ページを開き直してください。")); });
+      var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
+      (function go(k) {
+        fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j && j.__err) ng(new Error(j.__err)); else ok(j); })
+          .catch(function () { if (k < tries) return setTimeout(function () { go(k + 1); }, 1500 * k); ng(new Error("通信がうまくいきませんでした。電波のよいところで、ページを開き直してください。")); });
+      })(1);
     };
   });
   return o;
@@ -78,7 +81,7 @@ function pasteFiles(no,ev){
 }
 function show(x){app.innerHTML=x;window.scrollTo(0,0);}
 function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
-function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、ページを開き直してください。</div>');}
+function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、下のボタンを押してください。</div><button class="btn yes" onclick="location.reload()">もう一度読み込む</button>');}
 function head(t,s){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
 function dots(n){var s='<div class="dots">';for(var i=1;i<=3;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
 function openBtn(url,label){return url?'<a class="btn open" href="'+h(url)+'" target="_blank">'+h(label)+'</a>':'';}
