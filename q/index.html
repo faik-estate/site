@@ -49,10 +49,13 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   ["admData", "admSend", "admUpload", "admRemove", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
-      fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (j && j.__err) ng(new Error(j.__err)); else ok(j); })
-        .catch(function () { ng(new Error("通信がうまくいきませんでした。電波のよいところで、ページを開き直してください。")); });
+      var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
+      (function go(k) {
+        fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (j && j.__err) ng(new Error(j.__err)); else ok(j); })
+          .catch(function () { if (k < tries) return setTimeout(function () { go(k + 1); }, 1500 * k); ng(new Error("通信がうまくいきませんでした。電波のよいところで、ページを開き直してください。")); });
+      })(1);
     };
   });
   return o;
@@ -78,7 +81,7 @@ function pasteFiles(no,ev){
 }
 function show(x){app.innerHTML=x;window.scrollTo(0,0);}
 function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
-function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、ページを開き直してください。</div>');}
+function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、下のボタンを押してください。</div><button class="btn yes" onclick="location.reload()">もう一度読み込む</button>');}
 function head(t,s){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
 function dots(n){var s='<div class="dots">';for(var i=1;i<=3;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
 function openBtn(url,label){return url?'<a class="btn open" href="'+h(url)+'" target="_blank">'+h(label)+'</a>':'';}
@@ -155,11 +158,32 @@ function files(x){
   s+='<label class="btn open">資料を追加する<input type="file" multiple style="display:none" onchange="up('+no+',\'extra\',this)"></label>';
   return s;
 }
+/* 大きいファイルは1.5MBずつに小分けして送る（電波が弱くても止まりにくい。うまくいかない部分は自動でやり直す） */
+function apiCall(n,args,tries){
+  return new Promise(function(ok,ng){
+    (function go(k){
+      fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:n,args:args})})
+        .then(function(r){return r.json();}).then(function(j){ if(j&&j.__err) ng(new Error(j.__err)); else ok(j); })
+        .catch(function(){ if(k<tries) return setTimeout(function(){go(k+1);},2000*k); ng(new Error("通信がうまくいきませんでした。電波のよいところで、もう一度お試しください。")); });
+    })(1);
+  });
+}
+function sendParts(no,kind,f,b64,done,prog){
+  var CH=2097152, n=Math.max(1,Math.ceil(b64.length/CH)), uid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  (function part(k){
+    prog(k,n);
+    apiCall("admUploadPart",[T,no,kind,f.name,f.type,uid,k,n,b64.slice(k*CH,(k+1)*CH)],4).then(function(res){
+      if(!res.ok) return done(res);
+      if(k+1<n) return part(k+1);
+      done(res);
+    }).catch(fail);
+  })(0);
+}
 function setItem(it){for(var k=0;k<D.items.length;k++){if(D.items[k].no===it.no)D.items[k]=it;}}
 function up(no,kind,inp){
   var fs=[].slice.call(inp.files||[]); if(!fs.length) return;
   if(kind==="replace") fs=fs.slice(0,1);
-  for(var k=0;k<fs.length;k++){ if(fs[k].size>10*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（10MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
+  for(var k=0;k<fs.length;k++){ if(fs[k].size>20*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（20MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
   var i=0;
   (function next(){
     if(i>=fs.length) return itemStep();
@@ -167,10 +191,10 @@ function up(no,kind,inp){
     wait("ファイルを入れています…（"+i+"／"+fs.length+"）");
     r.onload=function(){
       var b64=String(r.result).split(",")[1]||"";
-      google.script.run.withSuccessHandler(function(res){
+      sendParts(no,kind,f,b64,function(res){
         if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
         setItem(res.item); next();
-      }).withFailureHandler(fail).admUpload(T,no,kind,f.name,f.type,b64);
+      },function(k,n){ wait("ファイルを入れています…（"+i+"／"+fs.length+"）"+(n>1?"　"+Math.round(k/n*100)+"%":"")); });
     };
     r.readAsDataURL(f);
   })();
