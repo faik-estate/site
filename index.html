@@ -41,7 +41,9 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding:14px}
   var t = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-f]/g, '');
   if (!t) return;
   var f = document.getElementById('view');
-  f.src = APP + '?t=' + t;
+  var c = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9]/g, '').slice(0, 6);
+  f.src = APP + '?t=' + t + (c ? '&c=' + c : '');
+  if (c) try { history.replaceState(null, '', location.pathname + '?t=' + t); } catch (e) {}
   f.style.display = 'block';
   document.getElementById('top').style.display = 'none';
 })();
