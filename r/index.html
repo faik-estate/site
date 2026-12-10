@@ -107,7 +107,9 @@ function listView(){
   show(s);
 }
 function intro(){
-  var list='';D.items.forEach(function(x,i){list+='<div class="info">'+(i+1)+'．'+h(x.name||x.area)+'<br><span class="sub">'+h(x.kind)+'／'+h(x.area)+'／'+h(x.price)+'</span><br><span class="sub">ほしい資料：</span>'+wb(x.wants)+'</div>';});
+  var list='';D.items.forEach(function(x,i){
+    if(!x.name&&!x.area&&!x.mail){list+='<div class="warn">'+(i+1)+'．<b>どの物件か特定できませんでした</b><br>システムの不具合（番号のずれ）で、物件の情報が消えています。お手数ですが、先方にどの物件かご確認ください。</div>';return;}
+    list+='<div class="info">'+(i+1)+'．<b>'+h(x.name||x.area)+'</b><br><span class="sub">'+h(x.kind)+'／'+h(x.addr||x.area)+'／'+h(x.price)+'</span><br><span class="sub">送り主：</span>'+h(x.sender||'（不明）')+'<br>'+openBtn(x.mail,"✉ 元のメールを開く")+'<span class="sub">ほしい資料：</span>'+wb(x.wants)+'</div>';});
   var ex=[];D.items.forEach(function(x){hot(x).forEach(function(w){if(ex.indexOf(w)<0)ex.push(w);});});
   show('<div class="card"><div class="big">'+h(D.company)+' から<br>資料請求が来ました</div>'
     +'<div class="info"><b>メール</b>'+h(D.email)+'<br><b>ページ</b>約'+h(D.minutes)+'分 見ていました</div>'
