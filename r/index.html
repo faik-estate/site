@@ -46,7 +46,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   var ng = function () {}, o = {
     withFailureHandler: function (x) { ng = x; return o; }
   };
-  ["admData", "admSend", "admUpload", "admRemove", "admClose", "formData", "formSubmit"].forEach(function (n) {
+  ["admData", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
       var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
@@ -119,7 +119,8 @@ function intro(){
     +'</div>'+replies()
     +'<div class="card"><div class="q">この資料請求に、いま対応しますか？</div>'
     +'<button class="btn yes" onclick="step=0;itemStep()">はい、はじめる</button>'
-    +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a></div>');
+    +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a>'
+    +'<button class="btn back" onclick="askSkip()">この資料請求は対応しない（一覧から消す）</button></div>');
 }
 function itemStep(){
   var x=D.items[step];
@@ -145,6 +146,7 @@ function itemStep(){
   }else{
     q+='<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">今回は送らない（次へ）</button>';
   }
+  q+='<button class="btn back" onclick="askSkip('+no+')">この物件は対応しない（送らずに一覧から消す）</button>';
   show('<div class="card">'+top+info+q+'<button class="btn back" onclick="if(step>0){step--;itemStep()}else{intro()}">ひとつ前に戻る</button></div>');
 }
 function files(x){
@@ -237,6 +239,21 @@ function sendStep(){
     +'<div class="q">この内容で送信しますか？</div>'
     +'<button class="btn yes" onclick="doSend()">送信する</button>'
     +'<button class="btn back" onclick="bodyStep()">ひとつ前に戻る</button></div>');
+}
+function askSkip(no){
+  var x=no?D.items.filter(function(i){return i.no===no;})[0]:null;
+  var what=x?'「'+h(x.name||x.area)+'」':'この資料請求の残り'+D.items.length+'件';
+  show('<div class="card"><div class="q">'+what+'を、対応しないことにしますか？</div>'
+    +'<div class="info">送らずに、資料請求の一覧と毎朝10時のメールから消えます。<br>先方には何も送られません。</div>'
+    +'<button class="btn yes" onclick="doSkip('+(no?"'"+h(no)+"'":'')+')">はい、対応しない</button>'
+    +'<button class="btn no" onclick="'+(no?'itemStep()':'intro()')+'">やめる（戻る）</button></div>');
+}
+function doSkip(no){
+  wait("処理しています…");
+  google.script.run.withSuccessHandler(function(r){
+    if(!r||!r.ok) return show('<div class="card warn">'+h(r&&r.msg||"うまくいきませんでした")+'</div><a class="btn no" href="'+h(D.listUrl)+'">一覧へ</a>');
+    pick={};step=0;subj="";body="";start();
+  }).withFailureHandler(fail).admSkip(T,no?[no]:[]);
 }
 function doSend(){
   wait("送信しています…");
