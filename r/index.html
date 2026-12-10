@@ -91,7 +91,7 @@ function start(){
     if(d.err){head("資料請求");return show('<div class="card warn">'+h(d.err)+'</div>');}
     if(d.list) return listView();
     head("資料請求："+d.company,d.when+" に届きました");
-    if(d.sent) return doneView();
+    if(!d.items.length){location.href=d.listUrl;return;}
     D.items.forEach(function(x){pick[x.no]=false;});
     intro();
   }).withFailureHandler(fail).admData(T);
@@ -101,7 +101,7 @@ function listView(){
   var s='';
   if(!D.list.length) s='<div class="card">まだ資料請求はありません。</div>';
   D.list.forEach(function(x){
-    var b=x.closed?'<span class="badge">終了</span>':x.status==="送信済"?'<span class="badge done">送信済み</span>':(x.status==="問い合わせあり"?'<span class="badge ask">問い合わせあり</span>':'<span class="badge new">まだ送っていません</span>');
+    var b=x.closed?'<span class="badge">終了</span>':x.status==="送信済"?'<span class="badge done">一部 送信済み</span>':(x.status==="問い合わせあり"?'<span class="badge ask">問い合わせあり</span>':'<span class="badge new">まだ送っていません</span>');
     s+='<a class="card item" href="'+h(x.url)+'"><div class="big">'+h(x.company)+b+'</div><div class="sub">'+h(x.when)+'　物件 '+x.n+'件'+(x.replies?'　問い合わせ '+x.replies+'件':'')+'</div><div>'+wb(x.wants)+'</div></a>';
   });
   show(s);
@@ -117,7 +117,7 @@ function intro(){
     +'</div>'+replies()
     +'<div class="card"><div class="q">この資料請求に、いま対応しますか？</div>'
     +'<button class="btn yes" onclick="step=0;itemStep()">はい、はじめる</button>'
-    +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a></div>'+closeCard());
+    +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a></div>');
 }
 function itemStep(){
   var x=D.items[step];
@@ -241,7 +241,7 @@ function doSend(){
   var nos=chosen().map(function(x){return x.no;});
   google.script.run.withSuccessHandler(function(r){
     if(!r.ok) return show('<div class="card warn">'+h(r.msg)+'</div><a class="btn no" href="'+h(D.listUrl)+'">一覧へ</a>');
-    D.sent=r.when; doneView(true);
+    wait("送信しました。残りを読み込んでいます…");pick={};step=0;subj="";body="";start();
   }).withFailureHandler(fail).admSend(T,nos,subj,body);
 }
 function doneView(now){
