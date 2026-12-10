@@ -38,15 +38,26 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding:14px}
 <script>
 (function(){
   var APP = 'https://script.google.com/macros/s/AKfycby-oUmox6MjGmJLluRVFN1ZA9Je1vfZf72vq7MvsJE6x4Tkvy-UnBN6JU4xoH3izw/exec';
-  var t = (new URLSearchParams(location.search).get('t') || '').replace(/[^0-9a-f]/g, '');
-  if (!t) return;
-  var f = document.getElementById('view');
   var q = new URLSearchParams(location.search);
-  var c = (q.get('k') || q.get('c') || '').replace(/[^0-9]/g, '').slice(0, 6); // 「c」はGoogle側で使えない名前なので「k」で渡す
-  f.src = APP + '?t=' + t + (c ? '&k=' + c : '');
-  if (c) try { history.replaceState(null, '', location.pathname + '?t=' + t); } catch (e) {}
-  f.style.display = 'block';
-  document.getElementById('top').style.display = 'none';
+  var t = (q.get('t') || '').replace(/[^0-9a-f]/g, '');
+  if (!t) return;
+  var c = (q.get('k') || q.get('c') || '').replace(/[^0-9]/g, '').slice(0, 6);
+  document.getElementById('top').innerHTML = '<header><b>FAIK ESTATE</b><small>取引先様専用　最新物件情報　株式会社Signs</small></header><main><div class="card"><h1>読み込んでいます…</h1><p>少しお待ちください。</p></div></main>';
+  // 古い表示（Googleのページをはめ込む形）。新しい表示が読めなかったときだけ使う
+  function oldWay(){
+    var f = document.getElementById('view');
+    f.src = APP + '?t=' + t + (c ? '&k=' + c : '');
+    f.style.display = 'block';
+    document.getElementById('top').style.display = 'none';
+  }
+  // 新しい表示：ページの中身を直接このページに出す（会社のパソコンでGoogleにログインしていても開ける）
+  var tries = 0;
+  (function go(){
+    fetch(APP, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'viewerHtml', args: [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.html) throw new Error('no html'); document.open(); document.write(j.html); document.close(); })
+      .catch(function () { if (++tries < 3) return setTimeout(go, 1500 * tries); oldWay(); });
+  })();
 })();
 </script>
 </body>
