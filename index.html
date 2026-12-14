@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>FAIK ESTATE｜取引先様専用 物件情報</title>
+<title>Fudosan Anken Info Kairanban ESTATE｜取引先様専用 物件情報</title>
 <style>
 :root{--navy:#1f3864;--or:#c55a11;--ink:#1d2433;--sub:#5b6478;--bg:#f6f8fb}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -13,7 +13,7 @@ body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);
 #view{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
 .top{min-height:100%;display:flex;flex-direction:column}
 header{background:var(--navy);color:#fff;padding:18px 16px}
-header b{font-size:20px;letter-spacing:2px}
+header b{font-size:18px;letter-spacing:1px;line-height:1.4;display:block}
 header small{display:block;font-size:11px;opacity:.8;margin-top:4px}
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px}
 .card{max-width:440px;width:100%;background:#fff;border-radius:10px;padding:28px 22px;box-shadow:0 2px 10px rgba(0,0,0,.06);text-align:center;line-height:1.8}
@@ -27,7 +27,7 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding:14px}
 <body>
 <iframe id="view" title="物件情報" allow="clipboard-write"></iframe>
 <div class="top" id="top">
-  <header><b>FAIK ESTATE</b><small>Fudosan Anken Info Kairanban ESTATE（不動産案件情報の回覧板）　取引先様専用　株式会社Signs</small></header>
+  <header><b>Fudosan Anken Info Kairanban ESTATE</b><small>取引先様専用　株式会社Signs</small></header>
   <main><div class="card">
     <h1>取引先様専用のページです</h1>
     <p>毎朝お届けしているメールのリンクからお入りください。<br>リンクは貴社ごとに異なります。</p>
@@ -42,7 +42,7 @@ footer{text-align:center;font-size:11px;color:var(--sub);padding:14px}
   var t = (q.get('t') || '').replace(/[^0-9a-f]/g, '');
   if (!t) return;
   var c = (q.get('k') || q.get('c') || '').replace(/[^0-9]/g, '').slice(0, 6);
-  document.getElementById('top').innerHTML = '<header><b>FAIK ESTATE</b><small>Fudosan Anken Info Kairanban ESTATE（不動産案件情報の回覧板）　取引先様専用　株式会社Signs</small></header><main><div class="card"><h1>読み込んでいます…</h1><p>少しお待ちください。</p></div></main>';
+  document.getElementById('top').innerHTML = '<header><b>Fudosan Anken Info Kairanban ESTATE</b><small>取引先様専用　株式会社Signs</small></header><main><div class="card"><h1>読み込んでいます…</h1><p>少しお待ちください。</p></div></main>';
   // 古い表示（Googleのページをはめ込む形）。新しい表示が読めなかったときだけ使う
   function oldWay(){
     var f = document.getElementById('view');
