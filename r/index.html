@@ -34,6 +34,7 @@ textarea{min-height:380px}
 .badge{display:inline-block;font-size:15px;padding:2px 10px;border-radius:12px;background:#eef1f6;margin-left:6px}
 .w{display:inline-block;font-size:17px;font-weight:bold;padding:4px 14px;border-radius:14px;margin:4px 6px 4px 0;background:#eef1f6;color:#1d2433}.w.hot{background:#c55a11;color:#fff}
 textarea.note{min-height:200px}
+.ask{background:#fff;color:#1f3864;border:3px solid #1f3864;font-size:18px;padding:14px}
 .badge.new{background:#c55a11;color:#fff}.badge.done{background:#2e7d32;color:#fff}.badge.ask{background:#1f3864;color:#fff}
 </style>
 </head>
@@ -46,7 +47,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   var ng = function () {}, o = {
     withFailureHandler: function (x) { ng = x; return o; }
   };
-  ["admData", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "formData", "formSubmit"].forEach(function (n) {
+  ["admData", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "admAsk", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
       var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
@@ -109,7 +110,7 @@ function listView(){
 function intro(){
   var list='';D.items.forEach(function(x,i){
     if(!x.name&&!x.area&&!x.mail){list+='<div class="warn">'+(i+1)+'．<b>どの物件か特定できませんでした</b><br>システムの不具合（番号のずれ）で、物件の情報が消えています。お手数ですが、先方にどの物件かご確認ください。</div>';return;}
-    list+='<div class="info">'+(i+1)+'．<b>'+h(x.name||x.area)+'</b><br><span class="sub">'+h(x.kind)+'／'+h(x.addr||x.area)+'／'+h(x.price)+'</span><br><span class="sub">送り主：</span>'+h(x.sender||'（不明）')+'<br>'+openBtn(x.mail,"✉ 元のメールを開く")+'<span class="sub">ほしい資料：</span>'+wb(x.wants)+'</div>';});
+    list+='<div class="info">'+(i+1)+'．<b>'+h(x.name||x.area)+'</b><br><span class="sub">'+h(x.kind)+'／'+h(x.addr||x.area)+'／'+h(x.price)+'</span><br><span class="sub">送り主：</span>'+h(x.sender||'（不明）')+'<br>'+openBtn(x.mail,"✉ 元のメールを開く")+askBtn(x,'intro')+'<span class="sub">ほしい資料：</span>'+wb(x.wants)+'</div>';});
   var ex=[];D.items.forEach(function(x){hot(x).forEach(function(w){if(ex.indexOf(w)<0)ex.push(w);});});
   show('<div class="card"><div class="big">'+h(D.company)+' から<br>資料請求が来ました</div>'
     +'<div class="info"><b>メール</b>'+h(D.email)+'<br><b>ページ</b>約'+h(D.minutes)+'分 見ていました</div>'
@@ -121,6 +122,55 @@ function intro(){
     +'<button class="btn yes" onclick="step=0;itemStep()">はい、はじめる</button>'
     +'<a class="btn no" href="'+h(D.listUrl)+'">あとにする（一覧へ）</a>'
     +'<button class="btn back" onclick="askSkip()">この資料請求は対応しない（一覧から消す）</button></div>');
+}
+/* ───── 元メールの送り主に「物件概要と資料」をお願いする（送る前に文面を確認してもらう） ───── */
+var ASKB={}, ASKBACK="intro";
+function askBtn(x,from){
+  if(!x.mail) return '';
+  var no="'"+h(x.no)+"'", a=x.ask;
+  if(a&&a.st==="送信待ち") return '<div class="ok">📨 元メールに資料請求：<b>送信の準備ができています</b><br><span class="sub">10分以内に、川又様のGmailから元のメールへの返信として送られます。</span></div>';
+  if(a&&a.st==="送信済") return '<div class="ok">✅ 元メールに資料請求：<b>送信済み</b>（'+h(a.when)+'）<br><span class="sub">送り先：'+h(a.to)+'<br>返事は川又様のGmailに届きます。</span></div>';
+  var warn=a?'<div class="warn">元メールへの資料請求が送れませんでした（'+h(a.st)+'）<br><span class="sub">'+h(a.memo)+'</span></div>':'';
+  return warn+'<button class="btn ask" onclick="ASKBACK=\''+from+'\';askView('+no+')">📨 元メールに資料請求する<br><span style="font-size:15px;font-weight:normal">情報が少ないときに、送り主へ概要と資料をお願いします</span></button>';
+}
+function askItem(no){return D.items.filter(function(i){return i.no===no;})[0];}
+function askBody(x){
+  var l=[]; if(x.name)l.push("物件名："+x.name); if(x.kind)l.push("種別："+x.kind); if(x.addr||x.area)l.push("所在地："+(x.addr||x.area)); if(x.price)l.push("価格："+x.price);
+  return (x.sender?x.sender+" 様":"ご担当者様")+"\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\n下記の物件概要と資料お願いします、商流も合わせてお知らせください。\n\n【物件】\n"+l.join("\n")
+    +"\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\n――――――――――――――";
+}
+function askGoBack(){ if(ASKBACK==="item") itemStep(); else intro(); }
+function askKeep(no){var b=document.getElementById("ab");if(b)ASKB[no]=b.value;}
+function askView(no){
+  var x=askItem(no); if(!x) return askGoBack(); var q="'"+h(no)+"'";
+  if(!ASKB[no]) ASKB[no]=askBody(x);
+  show('<div class="card"><div class="prog">元メールに資料請求　手順 1／2　文面の確認</div>'
+    +'<div class="big">'+h(x.name||x.area)+'</div>'
+    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(x.sender||"不明")+'）<br><b>件名</b>元のメールへの返信（Re: …）<br><b>送り元</b>川又様のGmail</div>'
+    +openBtn(x.mail,"元のメールを開いて確かめる")
+    +'<div class="q">この文面でよいですか？</div><div class="hint">直したいところは、そのまま書きかえられます。<br>送るときに、元のメールの文面を下につけます（どの物件のことか、先方にわかるように）。</div>'
+    +'<textarea id="ab" oninput="ASKB['+q+']=this.value">'+h(ASKB[no])+'</textarea>'
+    +'<button class="btn yes" onclick="askKeep('+q+');askConfirm('+q+')">はい、この文面でよい</button>'
+    +'<button class="btn no" onclick="ASKB['+q+']=\'\';askView('+q+')">文面を最初の形に戻す</button>'
+    +'<button class="btn back" onclick="askKeep('+q+');askGoBack()">やめる（戻る）</button></div>');
+}
+function askConfirm(no){
+  var x=askItem(no), q="'"+h(no)+"'";
+  if(!String(ASKB[no]||"").trim()) return askView(no);
+  show('<div class="card"><div class="prog">元メールに資料請求　手順 2／2　送信</div>'
+    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(x.sender||"不明")+'）<br><b>物件</b>'+h(x.name||x.area)+'</div>'
+    +'<div class="info" style="white-space:pre-wrap;font-size:16px">'+h(ASKB[no])+'\n\n<span class="sub">（この下に、元のメールの文面がつきます）</span></div>'
+    +'<div class="q">この内容で送信しますか？</div>'
+    +'<button class="btn yes" onclick="doAsk('+q+')">送信する</button>'
+    +'<button class="btn back" onclick="askView('+q+')">ひとつ前に戻る</button></div>');
+}
+function doAsk(no){
+  wait("送信の準備をしています…");
+  google.script.run.withSuccessHandler(function(r){
+    if(!r||!r.ok) return show('<div class="card warn">'+h(r&&r.msg||"うまくいきませんでした")+'</div><button class="btn no" onclick="askGoBack()">戻る</button>');
+    var x=askItem(no); if(x) x.ask={st:"送信待ち"};
+    show('<div class="card"><div class="ok"><b>送信の準備ができました。</b><br>10分以内に、川又様のGmailから元のメールへの返信として送られます。<br>先方の返事も、川又様のGmailに届きます。</div><button class="btn yes" onclick="askGoBack()">資料請求の画面に戻る</button></div>');
+  }).withFailureHandler(fail).admAsk(T,no,ASKB[no]);
 }
 function itemStep(){
   var x=D.items[step];
@@ -134,7 +184,7 @@ function itemStep(){
   var can=x.ok||!!x.rep, q='';
   if(x.ok) q+='<div class="hint">① 青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>';
   else q+='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>手元に概要書があれば、下の「概要書を差し替える」で入れると送れます。</div>';
-  q+=openBtn(x.mail,"元のメールを開く")+(x.ok?openBtn(x.pub,"送る用の概要書を開く"):'');
+  q+=openBtn(x.mail,"元のメールを開く")+askBtn(x,'item')+(x.ok?openBtn(x.pub,"送る用の概要書を開く"):'');
   q+='<div class="q" style="font-size:19px;margin-top:18px">② 必要なら、ファイルを入れかえたり、足したりできます</div>'+files(x);
   q+='<div class="q" style="font-size:19px;margin-top:18px">'+(hw.length?'③ 「'+h(hw.join('・'))+'」の中身を、ここに打ち込むか貼り付けてください':'③ 書き足すことがあれば、ここに打ち込んでください（なくても大丈夫）')+'</div>'
     +'<div class="hint">エクセルの表や文章は、そのまま貼り付けられます。<br>写真やPDFを貼り付けると、メールにファイルとしてつきます。<br>ここに書いた内容は、メールの本文に入ります。</div>'
