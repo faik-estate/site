@@ -36,6 +36,23 @@ textarea{min-height:380px}
 textarea.note{min-height:200px}
 .ask{background:#fff;color:#1f3864;border:3px solid #1f3864;font-size:18px;padding:14px}
 .badge.new{background:#c55a11;color:#fff}.badge.done{background:#2e7d32;color:#fff}.badge.ask{background:#1f3864;color:#fff}
+.grid{width:100%;border-collapse:collapse;font-size:16px;background:#fff}
+.grid th{background:#1f3864;color:#fff;font-weight:normal;padding:6px;font-size:14px}
+.grid td{border:1px solid #c9c2ae;padding:0;vertical-align:top}
+.grid td input,.grid td textarea{width:100%;border:0;border-radius:0;font-size:16px;padding:8px;min-height:0;line-height:1.5;font-family:inherit;background:transparent;resize:vertical}
+.grid td input:focus,.grid td textarea:focus{outline:3px solid #c55a11;background:#fffdf5}
+.grid td.sec{width:22%}.grid td.lab{width:28%}.grid td.x{width:40px;text-align:center}
+.grid td.x button{border:0;background:none;font-size:20px;color:#a33;cursor:pointer;padding:6px}
+.grid tr.new td{background:#e8f5e9}.grid tr.chg td{background:#fff8d6}
+.gridwrap{overflow-x:auto;margin:10px 0}
+.legend{font-size:14px;color:#4a5568}.legend span{display:inline-block;padding:0 8px;border-radius:4px;margin-right:6px}
+.small{font-size:16px;padding:12px;margin:8px 0}
+.files div{background:#f7f5ef;border-radius:8px;padding:8px 12px;margin:6px 0;font-size:16px}
+.spin{width:46px;height:46px;border:6px solid #e2ddd0;border-top-color:#c55a11;border-radius:50%;margin:20px auto;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{border:2px solid #c9c2ae;background:#fff;border-radius:16px;padding:4px 12px;font-size:15px;cursor:pointer;font-family:inherit}.chips button:hover{border-color:#a33;color:#a33}
+.undo{background:#eef1f6;border:0;border-radius:8px;padding:8px 14px;font-size:16px;cursor:pointer;font-family:inherit}
+.cut{font-size:15px;color:#7a1f1f;background:#fdecec;border-radius:8px;padding:8px 12px;margin:8px 0}
+.gz{border:3px solid #c55a11;border-radius:12px;padding:12px;margin:16px 0;background:#fffaf4}
 </style>
 </head>
 <body>
@@ -47,7 +64,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   var ng = function () {}, o = {
     withFailureHandler: function (x) { ng = x; return o; }
   };
-  ["admData", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "admAsk", "formData", "formSubmit"].forEach(function (n) {
+  ["admData", "admGaiyoTicket", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "admAsk", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
       var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
@@ -84,7 +101,7 @@ function show(x){app.innerHTML=x;window.scrollTo(0,0);}
 function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
 function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、下のボタンを押してください。</div><button class="btn yes" onclick="location.reload()">もう一度読み込む</button>');}
 function head(t,s){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
-function dots(n){var s='<div class="dots">';for(var i=1;i<=3;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
+function dots(n){var s='<div class="dots">';for(var i=1;i<=2;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
 function openBtn(url,label){return url?'<a class="btn open" href="'+h(url)+'" target="_blank">'+h(label)+'</a>':'';}
 function start(){
   if(MODE==="form") return formStart();
@@ -175,10 +192,11 @@ function doAsk(no){
   }).withFailureHandler(fail).admAsk(T,no,ASKB[no]);
 }
 function itemStep(){
+  UPBACK=null; INCONF=false;
   var x=D.items[step];
   if(!x) return bodyStep();
   var no="'"+h(x.no)+"'";
-  var top='<div class="prog">手順 1／3　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
+  var top='<div class="prog">手順 1／2　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
   var info='<div class="big">'+h(x.name||x.area)+'</div>'
     +'<div class="info"><b>種別</b>'+h(x.kind)+'<br><b>場所</b>'+h(x.addr||x.area)+'<br><b>価格</b>'+h(x.price)+'<br><b>送り主</b>'+h(x.sender)+'</div>';
   var hw=hot(x);
@@ -187,19 +205,163 @@ function itemStep(){
   if(x.ok) q+='<div class="hint">① 青いボタンで「元のメール」と「送る用の概要書」を開いて、見比べてください。</div>';
   else q+='<div class="warn">この物件は、送る用の概要書がまだ準備中です（または価格が一覧と合いません）。<br>手元に概要書があれば、下の「概要書を差し替える」で入れると送れます。</div>';
   q+=openBtn(x.mail,"元のメールを開く")+askBtn(x,'item')+(x.ok?openBtn(x.pub,"送る用の概要書を開く"):'');
+  var gg=G[x.no];
+  q+='<div class="gz"><div class="q" style="font-size:19px;margin-top:0">概要書を直しますか？</div>'
+    +(gg&&gg.sent?'<div class="ok" style="font-size:16px">✅ 直した概要書を、送る概要書として入れてあります。</div>':'')
+    +'<button class="btn no" onclick="gEdit('+no+')">✏️ 概要書を修正<br><span class="sub">エクセルのように、自分で打ち直す</span></button>'
+    +'<button class="btn no" onclick="gBoost('+no+')">✨ 概要を強化<br><span class="sub">資料を入れると、AIが概要書をくわしくします</span></button></div>';
   q+='<div class="q" style="font-size:19px;margin-top:18px">② 必要なら、ファイルを入れかえたり、足したりできます</div>'+files(x);
   q+='<div class="q" style="font-size:19px;margin-top:18px">'+(hw.length?'③ 「'+h(hw.join('・'))+'」の中身を、ここに打ち込むか貼り付けてください':'③ 書き足すことがあれば、ここに打ち込んでください（なくても大丈夫）')+'</div>'
     +'<div class="hint">エクセルの表や文章は、そのまま貼り付けられます。<br>写真やPDFを貼り付けると、メールにファイルとしてつきます。<br>ここに書いた内容は、メールの本文に入ります。</div>'
     +'<textarea class="note" id="nt" placeholder="例）レントロール&#10;1F 店舗　月額 350,000円&#10;2F 事務所　月額 220,000円" oninput="saveNote('+no+',this.value)" onpaste="pasteFiles('+no+',event)">'+h(NOTE[x.no]||'')+'</textarea>';
   if(can){
     q+='<div class="q" style="margin-top:18px">④ この内容で送りますか？</div>'
-      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">はい、送る</button>'
+      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">メール本文を確認する</button>'
       +'<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">いいえ、今回は送らない</button>';
   }else{
     q+='<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">今回は送らない（次へ）</button>';
   }
   q+='<button class="btn back" onclick="askSkip('+no+')">この物件は対応しない（送らずに一覧から消す）</button>';
   show('<div class="card">'+top+info+q+'<button class="btn back" onclick="if(step>0){step--;itemStep()}else{intro()}">ひとつ前に戻る</button></div>');
+}
+/* ───── 概要書を直す・強化する（エクセルのように直せる表 → 完成 → 送信） ───── */
+var G={}, GN=null, UNDO=[], SECS=[], LAST=null, UPBACK=null;
+function gCur(){return G[GN];}
+function gCall(api,args){
+  var g=gCur();
+  return fetch(g.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:api,tk:g.tk,args:args||[]})})
+    .then(function(r){return r.json();}).then(function(j){ if(j&&j.__err) throw new Error(j.__err); return j; });
+}
+function gBack(){ if(INCONF) return confirmView(); UPBACK=null; itemStep(); }
+function gFail(e){ show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'</div><button class="btn no" onclick="gBack()">資料請求の画面に戻る</button>'); }
+/* 対応ページ → 配信側で通行証をもらう → 概要書の中身を読む */
+function gOpen(no,then){
+  GN=no; UNDO=[];
+  if(G[no]&&G[no].rows) return then();
+  wait("概要書の中身を読み込んでいます…");
+  apiCall("admGaiyoTicket",[T,no],3).then(function(r){
+    if(!r||!r.ok) throw new Error(r&&r.msg||"概要書を開けませんでした");
+    G[no]={url:r.url,tk:r.tk,files:[],extra:0};
+    return gCall("gGet");
+  }).then(function(d){
+    var g=G[no]; g.title=d.title||""; g.price=d.price||""; g.rows=d.rows||[]; g.photo=d.photo!==false; g.map=d.map!==false; g.marks=null;
+    then();
+  }).catch(gFail);
+}
+function gItem(){return D.items.filter(function(i){return i.no===GN;})[0]||{};}
+function gHead(t,s){var x=gItem();head(t,(x.name||x.area||"")+(s?"　"+s:""));}
+/* エクセルのように直せる表 */
+function gridHtml(rows,marks){
+  var s='<div class="gridwrap"><table class="grid" id="g"><tr><th>区分</th><th>項目</th><th>内容</th><th style="width:44px">消す</th></tr>';
+  rows.forEach(function(r,i){var m=marks&&marks[i]||"";s+='<tr class="'+m+'"><td class="sec"><input value="'+h(r[0])+'" onkeydown="nav(event)"></td><td class="lab"><input value="'+h(r[1])+'" onkeydown="nav(event)"></td><td><textarea rows="1" onkeydown="nav(event)">'+h(r[2])+'</textarea></td><td class="x"><button title="この行を消す" onclick="delRow(this)">×</button></td></tr>';});
+  var secs=[];rows.forEach(function(r){if(r[0]&&secs.indexOf(r[0])<0)secs.push(r[0]);});SECS=secs;
+  var top=secs.length?'<div class="hint" style="margin-bottom:0">区分ごとまとめて消す：</div><div class="chips">'+secs.map(function(x,i){return '<button onclick="delSec('+i+')">'+h(x)+' ×</button>';}).join('')+'</div>':'';
+  return top+s+'</table></div><button class="btn no small" onclick="addRow()">＋ 行をふやす</button>'+(UNDO.length?'<button class="undo" onclick="undo()">↩ 元に戻す（'+UNDO.length+'）</button>':'');
+}
+function nav(e){ if(e.key!=="Enter"||e.shiftKey||e.isComposing)return; e.preventDefault(); var td=e.target.parentNode,tr=td.parentNode,ci=Array.prototype.indexOf.call(tr.children,td),nx=tr.nextElementSibling; if(!nx){addRow();nx=tr.nextElementSibling;} var el=nx.children[ci].querySelector("input,textarea"); if(el)el.focus(); }
+function readGrid(){var out=[];document.querySelectorAll("#g tr").forEach(function(tr,i){if(!i)return;var f=tr.querySelectorAll("input,textarea");var r=[f[0].value.trim(),f[1].value.trim(),f[2].value.trim()];if(r[1]||r[2])out.push(r);});return out;}
+function addRow(){var t=document.getElementById("g"),tr=t.insertRow(-1);tr.innerHTML='<td class="sec"><input onkeydown="nav(event)"></td><td class="lab"><input onkeydown="nav(event)"></td><td><textarea rows="1" onkeydown="nav(event)"></textarea></td><td class="x"><button onclick="delRow(this)">×</button></td>';tr.querySelector("input").focus();}
+function keepTop(){var g=gCur(),a=document.getElementById("tt"),b=document.getElementById("pp");if(a)g.title=a.value;if(b)g.price=b.value;}
+function snap(){keepTop();var m=[];document.querySelectorAll("#g tr").forEach(function(tr,i){if(i)m.push(tr.className);});return {rows:readGrid(),marks:m};}
+function pushUndo(st){var g=gCur();UNDO.push({rows:(st?st.rows:g.rows).map(function(r){return r.slice();}),marks:((st?st.marks:g.marks)||[]).slice(),photo:g.photo,map:g.map});}
+function delRow(b){var g=gCur(),tr=b.closest("tr"),all=document.querySelectorAll("#g tr"),i=Array.prototype.indexOf.call(all,tr)-1;var st=snap();pushUndo(st);st.rows.splice(i,1);st.marks.splice(i,1);g.rows=st.rows;g.marks=st.marks;LAST();}
+function delSec(k){var g=gCur(),x=SECS[k];var st=snap();pushUndo(st);var nr=[],nm=[];st.rows.forEach(function(r,i){if(r[0]!==x){nr.push(r);nm.push(st.marks[i]);}});g.rows=nr;g.marks=nm;LAST();}
+function undo(){var g=gCur(),u=UNDO.pop();if(!u)return;g.rows=u.rows;g.marks=u.marks;g.photo=u.photo;g.map=u.map;g.html=null;LAST();}
+function topFields(){var g=gCur();return '<div class="info"><b>見出し</b><input type="text" id="tt" value="'+h(g.title)+'"><br><b>価格</b><input type="text" id="pp" value="'+h(g.price)+'"></div>';}
+function legend(){var g=gCur();return (g.marks&&g.marks.some(function(m){return m;}))?'<div class="legend"><span style="background:#e8f5e9">緑</span>資料から足した行　<span style="background:#fff8d6">黄</span>資料をもとに直した行</div>':'';}
+function gEdit(no){ if(no!=null) return gOpen(no,function(){gEdit();}); editView(); }
+function editView(){
+  LAST=editView; var g=gCur();
+  gHead("概要書を修正","マスをタップすると、そのまま打ち直せます");
+  show('<div class="card"><div class="prog">概要書を修正</div>'
+   +'<div class="hint">エクセルのように、マスを直接直せます。Enterで下のマスへ移ります。いらない行は右の「×」、区分ごとなら上のボタンで消せます。</div>'
+   +topFields()+gridHtml(g.rows,g.marks)+legend()
+   +'<button class="btn yes" onclick="keepTop();gCur().rows=readGrid();gMake()">完成</button>'
+   +'<button class="btn no" onclick="keepTop();gCur().rows=readGrid();boostView()">✨ 資料を入れて、概要を強化する</button>'
+   +'<button class="btn back" onclick="keepTop();gCur().rows=readGrid();gBack()">← もどる</button></div>');
+}
+/* 概要を強化（資料を入れる → AIが読む → 最終確認） */
+function gBoost(no){ if(no!=null) return gOpen(no,function(){gBoost();}); boostView(); }
+function boostView(){
+  var g=gCur(), sz=0; g.files.forEach(function(f){sz+=f.size;});
+  gHead("概要を強化","資料を入れると、AIが概要書の中身をふやします");
+  var l=g.files.map(function(f,i){return '<div>📎 '+h(f.name)+'　<a href="#" onclick="gCur().files.splice('+i+',1);boostView();return false">取り消す</a></div>';}).join('');
+  show('<div class="card"><div class="prog">概要を強化</div>'
+   +'<div class="hint">売主から届いた物件概要書・謄本・公図・測量図・レントロールなどを入れてください（PDF・写真）。何枚でも入れられます（合わせて18MBまで）。</div>'
+   +'<label class="btn open">📎 資料を追加<input type="file" multiple accept=".pdf,image/*" style="display:none" onchange="addFiles(this)"></label>'
+   +'<div class="files">'+(l||'<div class="sub">まだ入っていません</div>')+'</div>'
+   +(sz>18*1024*1024?'<div class="warn">資料が大きすぎます（合わせて18MBまで）。いくつか取り消してください。</div>':'')
+   +'<div class="warn" style="font-size:16px">「取引態様」「売主」「媒介」「仲介」「手数料」など、商流がわかることは<b>自動で載せません</b>。</div>'
+   +(g.files.length&&sz<=18*1024*1024?'<button class="btn yes" onclick="runBoost()">✨ この資料で概要を強化する</button>':'<button class="btn yes" style="opacity:.4" disabled>✨ この資料で概要を強化する</button>')
+   +'<button class="btn back" onclick="gBack()">← もどる</button></div>');
+}
+function addFiles(inp){var g=gCur();Array.prototype.forEach.call(inp.files,function(f){g.files.push(f);});boostView();}
+function b64of(f){return new Promise(function(ok,ng){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1]||"");};r.onerror=ng;r.readAsDataURL(f);});}
+function runBoost(){
+  var g=gCur();
+  gHead("概要を強化","AIが資料を読んでいます");
+  show('<div class="card big" style="text-align:center">資料を読んで、概要書をくわしくしています…<div class="spin"></div><div class="sub">1〜2分かかることがあります。画面を閉じずにお待ちください。</div></div>');
+  Promise.all(g.files.map(function(f){return b64of(f).then(function(b){return {name:f.name,mime:f.type,b64:b};});}))
+    .then(function(fs){return gCall("gBoost",[fs,{title:g.title,price:g.price,rows:g.rows}]);})
+    .then(function(r){ pushUndo(); g.title=r.title||g.title; g.rows=r.rows; g.marks=r.marks; g.cut=r.cut||[]; g.html=null; boostDone(); })
+    .catch(function(e){ show('<div class="card warn">AIで読み取れませんでした。<br>'+h(e&&e.message||e)+'</div><button class="btn no" onclick="boostView()">資料の画面に戻る</button>'); });
+}
+function boostDone(){
+  LAST=boostDone; var g=gCur(), nw=(g.marks||[]).filter(function(m){return m==="new";}).length, ch=(g.marks||[]).filter(function(m){return m==="chg";}).length;
+  gHead("最終確認","AIが強化した物件概要です");
+  show('<div class="card"><div class="prog">最終確認</div>'
+   +'<div class="ok" style="font-size:17px">✨ 資料から <b>'+nw+'項目</b>を足し、<b>'+ch+'項目</b>を直しました。</div>'
+   +(g.cut&&g.cut.length?'<div class="cut">資料にあったけれど載せなかったもの：<br>'+g.cut.map(h).join('<br>')+'</div>':'')
+   +'<div class="hint">中身を確かめて、違うところはマスを直接直してください。</div>'
+   +topFields()+gridHtml(g.rows,g.marks)+legend()
+   +'<button class="btn yes" onclick="keepTop();gCur().rows=readGrid();gMake()">完成</button>'
+   +'<button class="btn back" onclick="keepTop();gCur().rows=readGrid();boostView()">← 資料を入れ直す</button></div>');
+}
+/* 完成：直した中身で概要書を作る（お客様に送る形そのもの） */
+function gMake(){
+  var g=gCur();
+  if(!g.rows.length) return show('<div class="card warn">表が空です。1行以上入れてください。</div><button class="btn no" onclick="editView()">戻る</button>');
+  wait("概要書を作っています…（20秒ほど）");
+  gCall("gMake",[{title:g.title,price:g.price,rows:g.rows,photo:g.photo,map:g.map}]).then(function(r){
+    g.html=r.html; g.pdf=r.pdf; g.name=r.name; g.made=true; finalView();
+  }).catch(gFail);
+}
+function docDelSec(k){var g=gCur(),x=SECS[k];pushUndo();g.rows=g.rows.filter(function(r){return (r[0]||"その他")!==x;});g.marks=null;gMake();}
+function docDel(k){var g=gCur();pushUndo();g[k]=false;gMake();}
+function undoDoc(){undo();}
+function finalView(){
+  LAST=function(){ if(!gCur().html) gMake(); else finalView(); };
+  UPBACK=finalView;
+  var g=gCur(), x=gItem(), no="'"+h(GN)+"'";
+  var secs=[];g.rows.forEach(function(r){var s=r[0]||"その他";if(secs.indexOf(s)<0)secs.push(s);});SECS=secs;
+  gHead("完成した物件概要","この内容でお客様に送ります");
+  var ex=(x.extras||[]).map(function(e){return '<div>📎 '+h(e.name)+'　<a href="#" onclick="rm('+no+',\'extra\',\''+h(e.id)+'\');return false">取り消す</a></div>';}).join('');
+  show('<div class="card"><div class="prog">完成</div>'
+   +'<div class="hint">これが、お客様に送る最終的な物件概要書です（このままPDFにして添付します）。</div>'
+   +'<iframe id="dv" style="width:100%;height:900px;border:1px solid #c9c2ae;background:#fff;border-radius:6px"></iframe>'
+   +'<div class="hint" style="margin:10px 0 0">いらないところを消す：</div><div class="chips">'
+   +secs.map(function(s,k){return '<button onclick="docDelSec('+k+')">'+h(s)+' ×</button>';}).join('')
+   +(g.photo?'<button onclick="docDel(\'photo\')">写真 ×</button>':'')+(g.map?'<button onclick="docDel(\'map\')">地図 ×</button>':'')+'</div>'
+   +(UNDO.length?'<button class="undo" style="margin-top:6px" onclick="undoDoc()">↩ 元に戻す（'+UNDO.length+'）</button>':'')
+   +'<button class="btn back" onclick="editView()">✏️ まだ直したいところがある</button></div>'
+   +'<div class="card"><div class="q" style="font-size:20px">ほかの資料も送りますか？</div>'
+   +'<div class="files">'+(ex||'<div class="sub">概要書のほかに送る資料はありません</div>')+'</div>'
+   +'<label class="btn no">📎 他の資料を添付する<input type="file" multiple style="display:none" onchange="up('+no+',\'extra\',this)"></label>'
+   +'<button class="btn yes" onclick="gSend()">メール本文を確認する<br><span style="font-size:15px;font-weight:normal">このあと、本文と送る資料をまとめて確かめてから送信します</span></button>'
+   +'<button class="btn back" onclick="gBack()">← 資料請求の画面に戻る</button></div>');
+  var f=document.getElementById("dv"); f.srcdoc=g.html;
+  f.onload=function(){try{var d=f.contentDocument;f.style.height=(d.documentElement.scrollHeight+20)+"px";}catch(e){}};
+}
+/* 作った概要書（PDF）を、送る概要書として入れる → 次へ */
+function gSend(){
+  var g=gCur(), no=GN, f={name:g.name,type:"application/pdf"};
+  wait("概要書を入れています…");
+  sendParts(no,"replace",f,g.pdf,function(res){
+    if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="finalView()">戻る</button>');
+    setItem(res.item); g.sent=true; UPBACK=null;
+    for(var k=0;k<D.items.length;k++){ if(D.items[k].no===no){ step=k; break; } }
+    pick[no]=true; if(INCONF) return confirmView(); step++; itemStep();
+  },function(k,n){ wait("概要書を入れています…"+(n>1?"　"+Math.round(k/n*100)+"%":"")); });
 }
 function files(x){
   var no="'"+h(x.no)+"'", s='<div class="info"><b>概要書</b>';
@@ -242,7 +404,7 @@ function up(no,kind,inp){
   for(var k=0;k<fs.length;k++){ if(fs[k].size>20*1024*1024) return show('<div class="card warn">「'+h(fs[k].name)+'」は大きすぎます（20MBまで）。</div><button class="btn no" onclick="itemStep()">戻る</button>'); }
   var i=0;
   (function next(){
-    if(i>=fs.length) return itemStep();
+    if(i>=fs.length) return (UPBACK||itemStep)();
     var f=fs[i++], r=new FileReader();
     wait("ファイルを入れています…（"+i+"／"+fs.length+"）");
     r.onload=function(){
@@ -259,7 +421,7 @@ function rm(no,kind,id){
   wait("取り消しています…");
   google.script.run.withSuccessHandler(function(res){
     if(!res.ok) return show('<div class="card warn">'+h(res.msg)+'</div><button class="btn no" onclick="itemStep()">戻る</button>');
-    setItem(res.item); itemStep();
+    setItem(res.item); (UPBACK||itemStep)();
   }).withFailureHandler(fail).admRemove(T,no,kind,id);
 }
 function chosen(){return D.items.filter(function(x){return pick[x.no];});}
@@ -268,30 +430,53 @@ function makeBody(){
   return D.company+"\nご担当者様\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\nこのたびはお問い合わせいただき、ありがとうございます。\nご依頼の物件の資料をお送りいたします。\n\n"+l
     +"\n\nご質問・内見のご希望などは、このメールにそのままご返信ください。\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\nメール："+D.me+"\n――――――――――――――";
 }
-function bodyStep(){
+function keep(){var a=document.getElementById("sj"),b=document.getElementById("bd");if(a)subj=a.value;if(b)body=b.value;}
+/* ───── 手順2：メールの本文と、送る資料をまとめて確認する画面（最後に送信） ───── */
+var FIX=false, INCONF=false;
+function bodyStep(){ FIX=false; confirmView(); }
+function sendStep(){ confirmView(); }
+function attList(x){
+  var no="'"+h(x.no)+"'", g=G[x.no], s='';
+  var gname=x.rep||'物件概要書（自動で作ったもの）';
+  var open=(g&&g.sent&&g.pdf)?'<a href="#" onclick="openPdf('+no+');return false">開く</a>':(!x.rep&&x.pub?'<a href="'+h(x.pub)+'" target="_blank">開く</a>':'');
+  s+='<div>📄 '+h(gname)+'　'+open
+    +(FIX?'<br><button class="undo" onclick="fixGaiyo('+no+')">✏️ 概要書を修正</button>'
+      +(x.rep&&x.ok?' <button class="undo" onclick="rmConf('+no+',\'replace\',\'\')">× 直した概要書をやめる（元に戻す）</button>':''):'')+'</div>';
+  (x.extras||[]).forEach(function(e){
+    s+='<div>📎 '+h(e.name)+(FIX?'　<button class="undo" style="color:#a33" onclick="rmConf('+no+',\'extra\',\''+h(e.id)+'\')">× 消す</button>':'')+'</div>';
+  });
+  if(FIX) s+='<label class="undo" style="display:inline-block;margin:6px 0">📎 資料を足す<input type="file" multiple style="display:none" onchange="UPBACK=confirmView;up('+no+',\'extra\',this)"></label>';
+  if(NOTE[x.no]) s+='<div>📝 打ち込んだ内容（本文に入っています）</div>';
+  return s;
+}
+function openPdf(no){var g=G[no];if(!g||!g.pdf)return;var b=atob(g.pdf),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);window.open(URL.createObjectURL(new Blob([a],{type:"application/pdf"})),"_blank");}
+function confirmView(){
+  INCONF=true; UPBACK=confirmView;
   if(!chosen().length){
+    INCONF=false;
     return show('<div class="card"><div class="warn">送る物件が1件もありません。</div><div class="q">どうしますか？</div>'
       +'<button class="btn yes" onclick="step=0;itemStep()">もう一度、物件を見直す</button><a class="btn no" href="'+h(D.listUrl)+'">今回は送らない（一覧へ）</a></div>');
   }
   if(!body){subj="【株式会社Signs】物件概要書のご送付"+(D.rno?"（受付No."+D.rno+"）":"");body=makeBody();}
-  show('<div class="card"><div class="prog">手順 2／3　メールの文面の確認</div>'+dots(2)
-    +'<div class="q">この文面で送ってよいですか？</div><div class="hint">直したいところがあれば、そのまま書きかえられます。</div>'
-    +'<div class="hint">件名</div><input type="text" id="sj" value="'+h(subj)+'">'
-    +'<div class="hint" style="margin-top:12px">本文</div><textarea id="bd">'+h(body)+'</textarea>'
-    +'<button class="btn yes" onclick="keep();sendStep()">はい、この文面でよい</button>'
-    +'<button class="btn no" onclick="body=makeBody();bodyStep()">文面を最初の形に戻す</button>'
-    +'<button class="btn back" onclick="keep();step=D.items.length-1;itemStep()">ひとつ前に戻る</button></div>');
-}
-function keep(){var a=document.getElementById("sj"),b=document.getElementById("bd");if(a)subj=a.value;if(b)body=b.value;}
-function sendStep(){
-  var l='',cnt=0;chosen().forEach(function(x){l+='<div class="info"><b>'+h(x.kind)+'／'+h(x.area)+'</b><br>📎 '+(x.rep?h(x.rep):'概要書（自動で作ったもの）');cnt++;(x.extras||[]).forEach(function(e){l+='<br>📎 '+h(e.name);cnt++;});if(NOTE[x.no])l+='<br>📝 打ち込んだ内容（本文に入っています）';l+='</div>';});
-  show('<div class="card"><div class="prog">手順 3／3　送信</div>'+dots(3)
+  var cnt=0; chosen().forEach(function(x){cnt+=1+(x.extras||[]).length;});
+  var l=chosen().map(function(x){return '<div class="info"><b style="min-width:0">'+h(x.name||x.kind)+'／'+h(x.area||x.addr)+'</b><div class="files">'+attList(x)+'</div>'
+    +(FIX?'<button class="undo" style="color:#a33" onclick="unpick(\''+h(x.no)+'\')">この物件は今回送らない</button>':'')+'</div>';}).join('');
+  show('<div class="card"><div class="prog">手順 2／2　メールと資料の確認</div>'+dots(2)
+    +(FIX?'<div class="warn" style="font-size:16px">修正中です。資料を消したり、概要書を直したりできます。終わったら「修正を終える」を押してください。</div>':'')
     +'<div class="info"><b>送り先</b>'+h(D.company)+'<br>'+h(D.email)+'</div>'
-    +'<div class="hint">つけるファイル（'+cnt+'個）</div>'+l
-    +'<div class="q">この内容で送信しますか？</div>'
-    +'<button class="btn yes" onclick="doSend()">送信する</button>'
-    +'<button class="btn back" onclick="bodyStep()">ひとつ前に戻る</button></div>');
+    +'<div class="hint">件名</div><input type="text" id="sj" value="'+h(subj)+'" oninput="subj=this.value">'
+    +'<div class="hint" style="margin-top:12px">本文</div><textarea id="bd" oninput="body=this.value">'+h(body)+'</textarea>'
+    +'<a href="#" class="sub" onclick="body=makeBody();confirmView();return false">本文を最初の形に戻す</a>'
+    +'<div class="q" style="font-size:19px;margin-top:18px">送る資料（'+cnt+'個）</div>'+l
+    +(FIX?'<button class="btn no" onclick="keep();FIX=false;confirmView()">修正を終える</button>'
+         :'<button class="btn no" onclick="keep();FIX=true;confirmView()">✏️ 修正<br><span class="sub">資料を消す・足す／概要書を直す</span></button>'
+          +'<div class="q" style="margin-top:18px">この内容で送信しますか？</div>'
+          +'<button class="btn yes" onclick="keep();doSend()">送信する</button>')
+    +'<button class="btn back" onclick="keep();INCONF=false;UPBACK=null;step=D.items.length-1;itemStep()">ひとつ前に戻る</button></div>');
 }
+function unpick(no){keep();pick[no]=false;body="";confirmView();}
+function rmConf(no,kind,id){keep();UPBACK=confirmView;rm(no,kind,id);}
+function fixGaiyo(no){keep();gEdit(no);}
 function askSkip(no){
   var x=no?D.items.filter(function(i){return i.no===no;})[0]:null;
   var what=x?'「'+h(x.name||x.area)+'」':'この資料請求の残り'+D.items.length+'件';
