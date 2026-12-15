@@ -129,14 +129,16 @@ function askBtn(x,from){
   if(!x.mail) return '';
   var no="'"+h(x.no)+"'", a=x.ask;
   if(a&&a.st==="送信待ち") return '<div class="ok">📨 元メールに資料請求：<b>送信の準備ができています</b><br><span class="sub">10分以内に、川又様のGmailから元のメールへの返信として送られます。</span></div>';
-  if(a&&a.st==="送信済") return '<div class="ok">✅ 元メールに資料請求：<b>送信済み</b>（'+h(a.when)+'）<br><span class="sub">送り先：'+h(a.to)+'<br>返事は川又様のGmailに届きます。</span></div>';
+  if(a&&a.st==="概要書を更新済") return '<div class="ok">✅ 送り主から物件概要の返事が届き、<b>概要書を作り直しました</b><br><span class="sub">'+h(a.memo)+'<br>「送る用の概要書を開く」で中身を確かめてから送ってください。</span></div>';
+  if(a&&a.st==="送信済") return '<div class="ok">✅ 元メールに資料請求：<b>送信済み</b>（'+h(a.when)+'）<br><span class="sub">送り先：'+h(a.to)+'<br>返事は川又様のGmailに届きます。物件概要が届いたら、自動で概要書を作り直します。</span></div>';
   var warn=a?'<div class="warn">元メールへの資料請求が送れませんでした（'+h(a.st)+'）<br><span class="sub">'+h(a.memo)+'</span></div>':'';
   return warn+'<button class="btn ask" onclick="ASKBACK=\''+from+'\';askView('+no+')">📨 元メールに資料請求する<br><span style="font-size:15px;font-weight:normal">情報が少ないときに、送り主へ概要と資料をお願いします</span></button>';
 }
 function askItem(no){return D.items.filter(function(i){return i.no===no;})[0];}
 function askBody(x){
   var l=[]; if(x.name)l.push("物件名："+x.name); if(x.kind)l.push("種別："+x.kind); if(x.addr||x.area)l.push("所在地："+(x.addr||x.area)); if(x.price)l.push("価格："+x.price);
-  return (x.sender?x.sender+" 様":"ご担当者様")+"\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\n下記の物件概要と資料お願いします、商流も合わせてお知らせください。\n\n【物件】\n"+l.join("\n")
+  var sn=String(x.sender||"").replace(/[<>]/g,"").trim();
+  return (sn&&sn.indexOf("@")<0?sn+" 様":"ご担当者様")+"\n\nいつもお世話になっております。\n株式会社Signsの川又です。\n\n下記の物件概要と資料お願いします、商流も合わせてお知らせください。\n\n【物件】\n"+l.join("\n")
     +"\n\nどうぞよろしくお願いいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n携帯：090-8822-0007\n――――――――――――――";
 }
 function askGoBack(){ if(ASKBACK==="item") itemStep(); else intro(); }
@@ -146,7 +148,7 @@ function askView(no){
   if(!ASKB[no]) ASKB[no]=askBody(x);
   show('<div class="card"><div class="prog">元メールに資料請求　手順 1／2　文面の確認</div>'
     +'<div class="big">'+h(x.name||x.area)+'</div>'
-    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(x.sender||"不明")+'）<br><b>件名</b>元のメールへの返信（Re: …）<br><b>送り元</b>川又様のGmail</div>'
+    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(String(x.sender||"不明").replace(/[<>]/g,""))+'）<br><b>件名</b>元のメールへの返信（Re: …）<br><b>送り元</b>川又様のGmail</div>'
     +openBtn(x.mail,"元のメールを開いて確かめる")
     +'<div class="q">この文面でよいですか？</div><div class="hint">直したいところは、そのまま書きかえられます。<br>送るときに、元のメールの文面を下につけます（どの物件のことか、先方にわかるように）。</div>'
     +'<textarea id="ab" oninput="ASKB['+q+']=this.value">'+h(ASKB[no])+'</textarea>'
@@ -158,7 +160,7 @@ function askConfirm(no){
   var x=askItem(no), q="'"+h(no)+"'";
   if(!String(ASKB[no]||"").trim()) return askView(no);
   show('<div class="card"><div class="prog">元メールに資料請求　手順 2／2　送信</div>'
-    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(x.sender||"不明")+'）<br><b>物件</b>'+h(x.name||x.area)+'</div>'
+    +'<div class="info"><b>送り先</b>元のメールの送り主（'+h(String(x.sender||"不明").replace(/[<>]/g,""))+'）<br><b>物件</b>'+h(x.name||x.area)+'</div>'
     +'<div class="info" style="white-space:pre-wrap;font-size:16px">'+h(ASKB[no])+'\n\n<span class="sub">（この下に、元のメールの文面がつきます）</span></div>'
     +'<div class="q">この内容で送信しますか？</div>'
     +'<button class="btn yes" onclick="doAsk('+q+')">送信する</button>'
