@@ -249,6 +249,8 @@ function gOpen(no,then){
   }).catch(gFail);
 }
 function gItem(){return D.items.filter(function(i){return i.no===GN;})[0]||{};}
+/* いまどの物件を処理しているか（どの画面でも上に出す） */
+function gItemBox(){var x=gItem();return '<div class="info" style="border-left:6px solid #1f3864;margin:6px 0 12px"><b style="min-width:0">処理中の物件</b><br><span style="font-size:20px;font-weight:bold;color:#1f3864">'+h(x.name||x.area||'')+'</span><br><span class="sub">'+h([x.kind,x.addr||x.area,x.price].filter(Boolean).join('／'))+'</span><br><span class="sub">資料請求：'+h(D.company||'')+'</span></div>';}
 function gHead(t,s){var x=gItem();head(t,(x.name||x.area||"")+(s?"　"+s:""));}
 /* エクセルのように直せる表 */
 function gridHtml(rows,marks){
@@ -273,7 +275,7 @@ function gEdit(no){ if(no!=null) return gOpen(no,function(){gEdit();}); editView
 function editView(){
   LAST=editView; var g=gCur();
   gHead("概要書を修正","マスをタップすると、そのまま打ち直せます");
-  show('<div class="card"><div class="prog">概要書を修正</div>'
+  show('<div class="card"><div class="prog">概要書を修正</div>'+gItemBox()
    +'<div class="hint">エクセルのように、マスを直接直せます。Enterで下のマスへ移ります。いらない行は右の「×」、区分ごとなら上のボタンで消せます。</div>'
    +topFields()+gridHtml(g.rows,g.marks)+legend()
    +'<button class="btn yes" onclick="keepTop();gCur().rows=readGrid();gMake()">完成</button>'
@@ -286,7 +288,7 @@ function boostView(){
   var g=gCur(), sz=0; g.files.forEach(function(f){sz+=f.size;});
   gHead("概要を強化","資料を入れると、AIが概要書の中身をふやします");
   var l=g.files.map(function(f,i){return '<div>📎 '+h(f.name)+'　<a href="#" onclick="gCur().files.splice('+i+',1);boostView();return false">取り消す</a></div>';}).join('');
-  show('<div class="card"><div class="prog">概要を強化</div>'
+  show('<div class="card"><div class="prog">概要を強化</div>'+gItemBox()
    +'<div class="hint">売主から届いた物件概要書・謄本・公図・測量図・レントロールなどを入れてください（PDF・写真）。何枚でも入れられます（合わせて18MBまで）。</div>'
    +openBtn(gItem().mail,"✉ 元のメールを開く（ついている資料を確かめる）")
    +'<label class="chk" style="display:block"><label style="font-size:17px"><input type="checkbox" '+(g.useMail!==false?'checked':'')+' onchange="gCur().useMail=this.checked;boostView()"> 元のメールについている資料も、AIに読ませる</label></label>'
@@ -311,7 +313,7 @@ function runBoost(){
 function boostDone(){
   LAST=boostDone; var g=gCur(), nw=(g.marks||[]).filter(function(m){return m==="new";}).length, ch=(g.marks||[]).filter(function(m){return m==="chg";}).length;
   gHead("最終確認","AIが強化した物件概要です");
-  show('<div class="card"><div class="prog">最終確認</div>'
+  show('<div class="card"><div class="prog">最終確認</div>'+gItemBox()
    +'<div class="ok" style="font-size:17px">✨ 資料から <b>'+nw+'項目</b>を足し、<b>'+ch+'項目</b>を直しました。</div>'
    +(g.cut&&g.cut.length?'<div class="cut">資料にあったけれど載せなかったもの：<br>'+g.cut.map(h).join('<br>')+'</div>':'')
    +'<div class="hint">中身を確かめて、違うところはマスを直接直してください。</div>'
@@ -338,7 +340,7 @@ function finalView(){
   var secs=[];g.rows.forEach(function(r){var s=r[0]||"その他";if(secs.indexOf(s)<0)secs.push(s);});SECS=secs;
   gHead("完成した物件概要","この内容でお客様に送ります");
   var ex=(x.extras||[]).map(function(e){return '<div>📎 '+h(e.name)+'　<a href="#" onclick="rm('+no+',\'extra\',\''+h(e.id)+'\');return false">取り消す</a></div>';}).join('');
-  show('<div class="card"><div class="prog">完成</div>'
+  show('<div class="card"><div class="prog">完成</div>'+gItemBox()
    +'<div class="hint">これが、お客様に送るPDFそのものです（A4横）。2ページ目以降も下に続きます。</div>'
    +'<div id="pdfv" style="width:100%;background:#e9e6dd;border-radius:6px;padding:6px"><div class="sub" style="padding:20px;text-align:center">お客様に送るPDFを表示しています…</div></div>'
    +'<button class="btn open" onclick="openPdf(\''+h(GN)+'\')">📄 PDFで見る（お客様に届く形そのまま・A4横）</button>'
