@@ -97,10 +97,20 @@ function pasteFiles(no,ev){
   fs=fs.map(function(f,i){var ext=(f.type.split("/")[1]||"bin").replace("jpeg","jpg");return (f.name&&f.name!=="image.png")?f:new File([f],"貼り付け資料"+(i+1)+"."+ext,{type:f.type});});
   up(no,"extra",{files:fs});
 }
-function show(x){app.innerHTML=x;window.scrollTo(0,0);}
+/* 画面を切りかえるたびに、上の見出しも必ずその画面のものにする。
+   見出しを決めない画面では、前の画面の見出しが残らないよう、いま処理中の物件の見出しに戻す（見出しの取り違えを防ぐ） */
+var HEADSET=false;
+function show(x){
+  if(!HEADSET&&D&&D.company){
+    var cur=(typeof GN!=="undefined"&&GN&&D.items)?D.items.filter(function(i){return String(i.no)===String(GN);})[0]:null;
+    if(!cur&&D.items&&D.items[step]) cur=D.items[step];
+    head("資料請求："+D.company,cur?(cur.name||cur.area||""):"");
+  }
+  HEADSET=false; app.innerHTML=x; window.scrollTo(0,0);
+}
 function wait(m){show('<div class="card big">'+h(m||"処理しています…")+'<div class="sub">画面を閉じずに、少しお待ちください。</div></div>');}
 function fail(e){show('<div class="card warn">うまくいきませんでした。<br>'+h(e&&e.message||e)+'<br><br>少し待ってから、下のボタンを押してください。</div><button class="btn yes" onclick="location.reload()">もう一度読み込む</button>');}
-function head(t,s){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
+function head(t,s){HEADSET=true;document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=s||"";}
 function dots(n){var s='<div class="dots">';for(var i=1;i<=2;i++)s+='<i class="'+(i<=n?"on":"")+'"></i>';return s+'</div>';}
 function openBtn(url,label){return url?'<a class="btn open" href="'+h(url)+'" target="_blank">'+h(label)+'</a>':'';}
 function start(){
@@ -195,6 +205,7 @@ function itemStep(){
   UPBACK=null; INCONF=false;
   var x=D.items[step];
   if(!x) return bodyStep();
+  GN=x.no; head("資料請求："+D.company,(step+1)+"件目／全"+D.items.length+"件　"+(x.name||x.area||""));
   var no="'"+h(x.no)+"'";
   var top='<div class="prog">手順 1／2　概要書の確認（'+(step+1)+'件目／'+D.items.length+'件）</div>'+dots(1);
   var info='<div class="big">'+h(x.name||x.area)+'</div>'
@@ -484,6 +495,7 @@ function showPdf(b64,box){
 function openPdf(no){var g=G[no];if(!g||!g.pdf)return;var b=atob(g.pdf),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);window.open(URL.createObjectURL(new Blob([a],{type:"application/pdf"})),"_blank");}
 function confirmView(){
   INCONF=true; UPBACK=confirmView;
+  head("資料請求："+D.company,"メールの本文と送る資料の確認");
   if(!chosen().length){
     INCONF=false;
     return show('<div class="card"><div class="warn">送る物件が1件もありません。</div><div class="q">どうしますか？</div>'
