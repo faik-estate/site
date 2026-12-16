@@ -288,11 +288,13 @@ function boostView(){
   var l=g.files.map(function(f,i){return '<div>📎 '+h(f.name)+'　<a href="#" onclick="gCur().files.splice('+i+',1);boostView();return false">取り消す</a></div>';}).join('');
   show('<div class="card"><div class="prog">概要を強化</div>'
    +'<div class="hint">売主から届いた物件概要書・謄本・公図・測量図・レントロールなどを入れてください（PDF・写真）。何枚でも入れられます（合わせて18MBまで）。</div>'
+   +openBtn(gItem().mail,"✉ 元のメールを開く（ついている資料を確かめる）")
+   +'<label class="chk" style="display:block"><label style="font-size:17px"><input type="checkbox" '+(g.useMail!==false?'checked':'')+' onchange="gCur().useMail=this.checked;boostView()"> 元のメールについている資料も、AIに読ませる</label></label>'
    +'<label class="btn open">📎 資料を追加<input type="file" multiple accept=".pdf,image/*" style="display:none" onchange="addFiles(this)"></label>'
    +'<div class="files">'+(l||'<div class="sub">まだ入っていません</div>')+'</div>'
    +(sz>18*1024*1024?'<div class="warn">資料が大きすぎます（合わせて18MBまで）。いくつか取り消してください。</div>':'')
    +'<div class="warn" style="font-size:16px">「取引態様」「売主」「媒介」「仲介」「手数料」など、商流がわかることは<b>自動で載せません</b>。</div>'
-   +(g.files.length&&sz<=18*1024*1024?'<button class="btn yes" onclick="runBoost()">✨ この資料で概要を強化する</button>':'<button class="btn yes" style="opacity:.4" disabled>✨ この資料で概要を強化する</button>')
+   +((g.files.length||g.useMail!==false)&&sz<=18*1024*1024?'<button class="btn yes" onclick="runBoost()">✨ '+(g.files.length?'この資料で':'元のメールの資料で')+'概要を強化する</button>':'<button class="btn yes" style="opacity:.4" disabled>✨ この資料で概要を強化する</button>')
    +'<button class="btn back" onclick="gBack()">← もどる</button></div>');
 }
 function addFiles(inp){var g=gCur();Array.prototype.forEach.call(inp.files,function(f){g.files.push(f);});boostView();}
@@ -302,7 +304,7 @@ function runBoost(){
   gHead("概要を強化","AIが資料を読んでいます");
   show('<div class="card big" style="text-align:center">資料を読んで、概要書をくわしくしています…<div class="spin"></div><div class="sub">1〜2分かかることがあります。画面を閉じずにお待ちください。</div></div>');
   Promise.all(g.files.map(function(f){return b64of(f).then(function(b){return {name:f.name,mime:f.type,b64:b};});}))
-    .then(function(fs){return gCall("gBoost",[fs,{title:g.title,price:g.price,rows:g.rows}]);})
+    .then(function(fs){return gCall("gBoost",[fs,{title:g.title,price:g.price,rows:g.rows,useMail:g.useMail!==false}]);})
     .then(function(r){ pushUndo(); g.title=r.title||g.title; g.rows=r.rows; g.marks=r.marks; g.cut=r.cut||[]; g.html=null; boostDone(); })
     .catch(function(e){ show('<div class="card warn">AIで読み取れませんでした。<br>'+h(e&&e.message||e)+'</div><button class="btn no" onclick="boostView()">資料の画面に戻る</button>'); });
 }
