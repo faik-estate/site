@@ -216,7 +216,7 @@ function itemStep(){
     +'<textarea class="note" id="nt" placeholder="例）レントロール&#10;1F 店舗　月額 350,000円&#10;2F 事務所　月額 220,000円" oninput="saveNote('+no+',this.value)" onpaste="pasteFiles('+no+',event)">'+h(NOTE[x.no]||'')+'</textarea>';
   if(can){
     q+='<div class="q" style="margin-top:18px">④ この内容で送りますか？</div>'
-      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">メール本文を確認する</button>'
+      +'<button class="btn yes" onclick="pick['+no+']=true;step++;itemStep()">'+nextLabel(x.no)+'</button>'
       +'<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">いいえ、今回は送らない</button>';
   }else{
     q+='<button class="btn no" onclick="pick['+no+']=false;step++;itemStep()">今回は送らない（次へ）</button>';
@@ -251,6 +251,13 @@ function gOpen(no,then){
 function gItem(){return D.items.filter(function(i){return i.no===GN;})[0]||{};}
 /* いまどの物件を処理しているか（どの画面でも上に出す） */
 function gItemBox(){var x=gItem();return '<div class="info" style="border-left:6px solid #1f3864;margin:6px 0 12px"><b style="min-width:0">処理中の物件</b><br><span style="font-size:20px;font-weight:bold;color:#1f3864">'+h(x.name||x.area||'')+'</span><br><span class="sub">'+h([x.kind,x.addr||x.area,x.price].filter(Boolean).join('／'))+'</span><br><span class="sub">資料請求：'+h(D.company||'')+'</span></div>';}
+/* 物件がいくつもあるときは「次の資料を処理する」、最後の物件のときだけ「メール本文を確認する」 */
+function nextLabel(no){
+  if(typeof INCONF!=="undefined"&&INCONF) return '確認画面に戻る<br><span style="font-size:15px;font-weight:normal">本文と送る資料をまとめて確かめる画面に戻ります</span>';
+  var k=-1;for(var i=0;i<D.items.length;i++){if(String(D.items[i].no)===String(no)){k=i;break;}}
+  if(k>=0&&k<D.items.length-1) return '次の資料を処理する<br><span style="font-size:15px;font-weight:normal">'+(k+2)+'件目／全'+D.items.length+'件：'+h(D.items[k+1].name||D.items[k+1].area||'')+'</span>';
+  return 'メール本文を確認する<br><span style="font-size:15px;font-weight:normal">'+(D.items.length>1?'全'+D.items.length+'件の処理が終わりました。':'')+'このあと、本文と送る資料をまとめて確かめてから送信します</span>';
+}
 function gHead(t,s){var x=gItem();head(t,(x.name||x.area||"")+(s?"　"+s:""));}
 /* エクセルのように直せる表 */
 function gridHtml(rows,marks){
@@ -352,7 +359,7 @@ function finalView(){
    +'<div class="card"><div class="q" style="font-size:20px">ほかの資料も送りますか？</div>'
    +'<div class="files">'+(ex||'<div class="sub">概要書のほかに送る資料はありません</div>')+'</div>'
    +'<label class="btn no">📎 他の資料を添付する<input type="file" multiple style="display:none" onchange="up('+no+',\'extra\',this)"></label>'
-   +'<button class="btn yes" onclick="gSend()">メール本文を確認する<br><span style="font-size:15px;font-weight:normal">このあと、本文と送る資料をまとめて確かめてから送信します</span></button>'
+   +'<button class="btn yes" onclick="gSend()">'+nextLabel(GN)+'</button>'
    +'<button class="btn back" onclick="gBack()">← 資料請求の画面に戻る</button></div>');
   showPdf(g.pdf,document.getElementById("pdfv"));
 }
