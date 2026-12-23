@@ -9,6 +9,12 @@ main{max-width:1150px;margin:auto;padding:14px}.card{background:#fff;border-radi
 .btns{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}button{font-size:20px;padding:16px 28px;border-radius:10px;border:none;cursor:pointer}
 .go{background:#1f3b63;color:#fff}.test{font-size:16px;background:#eee;border:1px solid #aaa}button:disabled{opacity:.5}
 #msg{font-size:19px;font-weight:bold;margin:10px 0}.ok{color:#1a7f37}
+.fix h2{font-size:19px;margin:0 0 8px}.it{border-top:1px solid #e3e3e3;padding:12px 4px}.it.w{background:#fff7f7}
+.it .l1{font-size:17px}.it .l2{font-size:16px;color:#333;margin-top:4px}.it .wn{color:#c00;font-weight:bold;margin-top:4px;font-size:16px}
+.it .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.it .bt a,.it .bt button{font-size:16px;padding:10px 16px;border-radius:8px;text-decoration:none;border:1px solid #1f3b63;color:#1f3b63;background:#fff;cursor:pointer}
+.fm{margin-top:10px;display:none;gap:10px;flex-wrap:wrap;align-items:flex-end}.fm label{font-size:15px;display:flex;flex-direction:column;gap:4px}
+.fm input{font-size:18px;padding:8px;width:150px;border:1px solid #999;border-radius:6px}.fm .sv{background:#1a7f37;color:#fff;border:none}
+.fm .r{font-size:16px;font-weight:bold;width:100%}details{margin-top:10px}summary{font-size:17px;cursor:pointer;padding:8px 0}
 </style><style id="docss"></style></head>
 <body><header><div class="t">特別メールの確認</div></header>
 <main id="app"><div class="card">読み込んでいます。少しお待ちください…</div></main>
@@ -24,9 +30,41 @@ function draw(){
    +'<div class="who" style="margin-top:6px">送り先：送付先リストで「特別メール」が「配信」の <b>'+D.people+'人</b>'+(D.people?'（'+D.names.map(h).join('、')+(D.people>D.names.length?' ほか':'')+'）':'　<span class="warn">まだ誰も「配信」になっていません</span>')+'</div>'
    +'<div style="color:#555;margin-top:8px;font-size:15px">物件を変えたいときは、自分用一覧の「特別配信」のチェックを直してから、このページを開き直してください。</div></div>'
    +'<div class="doc">'+D.html+'</div>'
+   +fixHtml()
    +'<div class="btns"><button class="go" id="go">特別メール送信（'+D.people+'人）</button><button class="test" id="ts">テスト送信（川又様・福盛だけ）</button></div><div id="msg"></div>';
   document.getElementById("go").onclick=function(){send(false);};document.getElementById("ts").onclick=function(){send(true);};
   if(!D.people||!D.count)document.getElementById("go").disabled=true;
+  bindFix();
+}
+/* 2026/12/22 金額などがおかしいときに、元メールを見ながらその場で直す */
+function itemHtml(o){
+  return '<div class="it'+(o.warn.length?' w':'')+'" data-pid="'+h(o.pid)+'">'
+   +'<div class="l1"><b>No.'+o.no+'　'+h(o.pid)+'</b>　'+h(o.kind)+'　'+h(o.addr)+(o.name?'　（'+h(o.name)+'）':'')+'</div>'
+   +'<div class="l2">価格 <b>'+h(o.price)+'</b>　利回り '+(o.yp?o.yp+'%':'―')+'　土地 '+(o.lt?o.lt+'坪':'―')+'</div>'
+   +(o.warn.length?'<div class="wn">⚠ '+o.warn.map(h).join('<br>⚠ ')+'</div>':'')
+   +'<div class="bt">'+(o.mail?'<a href="'+h(o.mail)+'" target="_blank" rel="noopener">✉ 元メールを開く</a>':'<span style="color:#888">元メールなし</span>')+'<button type="button" class="ed">✏ 直す</button></div>'
+   +'<div class="fm"><label>価格（万円）<input class="pm" inputmode="decimal" value="'+(o.pm||'')+'"></label><label>利回り（%）<input class="yp" inputmode="decimal" value="'+(o.yp||'')+'"></label><label>土地（坪）<input class="lt" inputmode="decimal" value="'+(o.lt||'')+'"></label><button type="button" class="sv">保存する</button><div class="r"></div></div></div>';
+}
+function fixHtml(){
+  var c=D.check||[];if(!c.length)return '';
+  var w=c.filter(function(o){return o.warn.length;}),ok=c.filter(function(o){return !o.warn.length;});
+  return '<div class="card fix"><h2>金額などの確認・修正</h2>'
+   +(w.length?'<div class="warn" style="font-size:17px">⚠ 要確認 '+w.length+'件：金額などがおかしいかもしれません。「元メールを開く」で確かめて、ちがっていたら「直す」で直してください。</div>':'<div class="ok" style="font-size:17px">おかしそうな物件は見つかりませんでした。</div>')
+   +'<div style="color:#555;font-size:15px;margin-top:4px">価格は「万円」で入れます（例：4億7000万円 → 47000）。直すと自分用一覧も同じに直り、この上の一覧とPDFにもすぐ出ます。</div>'
+   +w.map(itemHtml).join('')
+   +(ok.length?'<details><summary>ほかの物件も見る・直す（'+ok.length+'件）</summary>'+ok.map(itemHtml).join('')+'</details>':'')+'</div>';
+}
+function bindFix(){
+  document.querySelectorAll('.it').forEach(function(el){
+    var fm=el.querySelector('.fm');el.querySelector('.ed').onclick=function(){fm.style.display=fm.style.display==='flex'?'none':'flex';};
+    el.querySelector('.sv').onclick=function(){
+      var b=this,r=el.querySelector('.r');b.disabled=true;r.style.color='#333';r.textContent='保存しています…';
+      call("spFix",[T,el.getAttribute('data-pid'),el.querySelector('.pm').value,el.querySelector('.yp').value,el.querySelector('.lt').value],1)
+       .then(function(x){if(!x.ok)throw new Error(x.msg);r.style.color='#1a7f37';r.textContent='✓ '+x.msg+'　（一覧を作り直しています…）';return call("spData",[T],3);})
+       .then(function(d){var y=window.scrollY;D=d;draw();window.scrollTo(0,y);})
+       .catch(function(e){r.style.color='#c00';r.textContent='エラー：'+e.message;b.disabled=false;});
+    };
+  });
 }
 function send(test){
   if(!test&&!confirm(D.people+"人に特別メールを送ります。よろしいですか？"))return;
