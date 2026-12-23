@@ -14,7 +14,9 @@ main{max-width:1150px;margin:auto;padding:14px}.card{background:#fff;border-radi
 .it .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.it .bt a,.it .bt button{font-size:16px;padding:10px 16px;border-radius:8px;text-decoration:none;border:1px solid #1f3b63;color:#1f3b63;background:#fff;cursor:pointer}
 .fm{margin-top:10px;display:none;gap:10px;flex-wrap:wrap;align-items:flex-end}.fm label{font-size:15px;display:flex;flex-direction:column;gap:4px}
 .fm input{font-size:18px;padding:8px;width:150px;border:1px solid #999;border-radius:6px}.fm .sv{background:#1a7f37;color:#fff;border:none}
-.fm .r{font-size:16px;font-weight:bold;width:100%}details{margin-top:10px}summary{font-size:17px;cursor:pointer;padding:8px 0}
+.fm .r{font-size:16px;font-weight:bold;width:100%}
+.add h2{font-size:19px;margin:0 0 6px}.add textarea{width:100%;box-sizing:border-box;font-size:18px;line-height:1.6;padding:10px;border:2px solid #1f3b63;border-radius:8px;min-height:130px}
+.pv{white-space:pre-wrap;background:#f7f7f7;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:15px;color:#333;margin-top:10px}.pv b{color:#1f3b63;background:#fff3c4}details{margin-top:10px}summary{font-size:17px;cursor:pointer;padding:8px 0}
 </style><style id="docss"></style></head>
 <body><header><div class="t">特別メールの確認</div></header>
 <main id="app"><div class="card">読み込んでいます。少しお待ちください…</div></main>
@@ -31,11 +33,27 @@ function draw(){
    +'<div style="color:#555;margin-top:8px;font-size:15px">物件を変えたいときは、自分用一覧の「特別配信」のチェックを直してから、このページを開き直してください。</div></div>'
    +'<div class="doc">'+D.html+'</div>'
    +fixHtml()
+   +addHtml()
    +'<div class="btns"><button class="go" id="go">特別メール送信（'+D.people+'人）</button><button class="test" id="ts">テスト送信（川又様・福盛だけ）</button></div><div id="msg"></div>';
   document.getElementById("go").onclick=function(){send(false);};document.getElementById("ts").onclick=function(){send(true);};
   if(!D.people||!D.count)document.getElementById("go").disabled=true;
-  bindFix();
+  bindFix();bindAdd();
 }
+/* 2026/12/23 送る前に本文を足す（あいさつのあとに入る） */
+var EXK='sp_extra_'+T;
+function exGet(){try{return localStorage.getItem(EXK)||'';}catch(e){return '';}}
+function exSet(t){try{localStorage.setItem(EXK,t);}catch(e){}}
+function exVal(){var t=document.getElementById('ex');return t?t.value.trim():'';}
+function pvHtml(){var ex=exVal(),n=D.count||0;
+  return '（会社名）\n（ご担当者）様\n\nいつも大変お世話になっております。株式会社Signsの川又です。\n本日の特別物件情報（'+n+'件）をPDFでお送りいたします。\n\n'
+   +(ex?'<b>'+h(ex)+'</b>\n\n':'')+'ご興味のある物件がございましたら、PDFの「物件No.」をこのメールにご返信ください。資料をお送りいたします。\n\n――――――――――――――\n株式会社Signs\n川又 節矢\n…（いつもの署名）';}
+function addHtml(){
+  return '<div class="card add"><h2>本文に文を足す（なくてもOK）</h2>'
+   +'<div style="color:#555;font-size:15px;margin-bottom:8px">ここに書いた文は、あいさつの次に入ります。下の「送るメールの見本」で確かめてから送信してください。</div>'
+   +'<textarea id="ex" placeholder="例：年末年始は12月30日から1月5日までお休みをいただきます。">'+h(exGet())+'</textarea>'
+   +'<div style="font-size:15px;margin-top:10px;font-weight:bold">送るメールの見本</div><div class="pv" id="pv">'+pvHtml()+'</div></div>';
+}
+function bindAdd(){var t=document.getElementById('ex');if(!t)return;t.oninput=function(){exSet(t.value);document.getElementById('pv').innerHTML=pvHtml();};}
 /* 2026/12/22 金額などがおかしいときに、元メールを見ながらその場で直す */
 function itemHtml(o){
   return '<div class="it'+(o.warn.length?' w':'')+'" data-pid="'+h(o.pid)+'">'
@@ -67,10 +85,11 @@ function bindFix(){
   });
 }
 function send(test){
-  if(!test&&!confirm(D.people+"人に特別メールを送ります。よろしいですか？"))return;
+  var ex=exVal();
+  if(!test&&!confirm(D.people+"人に特別メールを送ります。"+(ex?"\n足した文：\n"+ex.slice(0,200)+"\n":"\n（足した文はありません）\n")+"よろしいですか？"))return;
   var bs=document.querySelectorAll("button");bs.forEach(function(b){b.disabled=true;});
   var m=document.getElementById("msg");m.className="";m.textContent="送信中です。しばらくお待ちください…";
-  call("spSend",[T,test],1).then(function(r){m.className="ok";m.textContent="✓ "+r;if(test)bs.forEach(function(b){b.disabled=false;});})
+  call("spSend",[T,test,ex],1).then(function(r){m.className="ok";m.textContent="✓ "+r;if(test)bs.forEach(function(b){b.disabled=false;});})
    .catch(function(e){m.className="warn";m.textContent="エラー："+e.message;bs.forEach(function(b){b.disabled=false;});});
 }
 if(!T){app.innerHTML='<div class="card warn">URLが違います。メールのリンクから開いてください。</div>';}
