@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分からなかった情報の記入</title><meta name="robots" content="noindex,nofollow">
+<style>
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f4f6f9;color:#111}
+header{background:#1f3b63;color:#fff;padding:14px 16px}header .t{font-size:20px;font-weight:bold}
+main{max-width:900px;margin:auto;padding:14px}.card{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:16px}
+.warn{color:#c00;font-weight:bold}.ok{color:#1a7f37;font-weight:bold}
+.hd{font-size:18px}.hd b{font-size:19px}.sub{color:#555;font-size:15px;margin-top:4px}
+.it.done{opacity:.75;border-left:6px solid #1a7f37}.it{border-left:6px solid #e0a000}
+.row{display:flex;flex-direction:column;gap:4px;margin-top:10px}.row label{font-size:15px;color:#333}
+.row input{font-size:18px;padding:10px;border:1px solid #999;border-radius:8px;width:100%;box-sizing:border-box}
+.row.need input{border:2px solid #e0a000;background:#fffbea}.row.need label{color:#a06d00;font-weight:bold}
+.row .now{font-size:16px}
+.bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.bt a,.bt button{font-size:17px;padding:12px 20px;border-radius:10px;text-decoration:none;cursor:pointer;border:1px solid #1f3b63}
+.bt a{color:#1f3b63;background:#fff}.bt .sv{background:#1a7f37;color:#fff;border:none}button:disabled{opacity:.5}
+.r{font-size:16px;font-weight:bold;margin-top:8px}.note{font-size:15px;color:#a06d00;margin-top:6px}
+</style></head>
+<body><header><div class="t">分からなかった情報の記入</div></header>
+<main id="app"><div class="card">読み込んでいます。少しお待ちください…</div></main>
+<script>
+var API="https://script.google.com/macros/s/AKfycby-oUmox6MjGmJLluRVFN1ZA9Je1vfZf72vq7MvsJE6x4Tkvy-UnBN6JU4xoH3izw/exec";
+var T=(new URLSearchParams(location.search).get("t")||"").replace(/[^0-9a-f]/g,""),app=document.getElementById("app"),D=null;
+function h(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function call(n,args,tries){return new Promise(function(ok,ng){(function go(k){fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:n,args:args})}).then(function(r){return r.json();}).then(function(j){if(j&&j.__err)ng(new Error(j.__err));else ok(j);}).catch(function(){if(k<tries)return setTimeout(function(){go(k+1);},2000*k);ng(new Error("通信がうまくいきませんでした。ページを開き直してください。"));});})(1);});}
+/* 1つの項目：分からなかったところは黄色の空欄、分かっているところは今の中身を入れておく（直すこともできる） */
+function field(o,key,label,need,val,ph,num){
+  return '<div class="row'+(need?' need':'')+'"><label>'+label+(need?'　← 分かりませんでした。入れてください':'')+'</label>'
+   +'<input data-f="'+key+'" data-o="'+h(val)+'"'+(num?' inputmode="decimal"':'')+' value="'+h(val)+'" placeholder="'+h(ph)+'"></div>';
+}
+function card(o,i){
+  var m=o.missing||[],need=function(x){return m.indexOf(x)>=0;};
+  return '<div class="card it'+(m.length?'':' done')+'" data-k="'+h(o.k)+'">'
+   +'<div class="hd"><b>'+h(o.pid||'物件番号なし')+'</b>　'+h(o.name||'')+'</div>'
+   +'<div class="sub">送り元：'+h(o.sender||'―')+'（'+h(o.recv)+' 受信）'+(o.today?'　<span class="ok">今日の配信に入っています</span>':'')+'</div>'
+   +(m.length?'<div class="warn" style="margin-top:6px">分からなかったところ：'+m.map(h).join('・')+'</div>':'<div class="ok" style="margin-top:6px">✓ 全部入りました</div>')
+   +(o.today?'':'<div class="note">※情報が足りなかったので、今日の配信には入れていません。入れたあと、自分用一覧の「配信」の列を「配信待ち」にすると、次の配信日に送ります。</div>')
+   +field(o,'kind','種別',need('種別'),o.kind,'例：一棟マンション')
+   +field(o,'addr','所在地',need('所在地'),o.addr,'例：東京都新宿区北新宿1丁目')
+   +field(o,'station','最寄駅',need('最寄駅'),o.station,'例：JR中央線 大久保駅 徒歩5分')
+   +field(o,'lt','土地（坪）',need('土地'),o.lt,'例：45.5',1)
+   +(o.soudan?'<div class="row"><label>価格</label><div class="now">価格応相談</div></div>':field(o,'pm','価格（万円）',need('価格'),o.pm,'例：4億7000万円なら 47000',1))
+   +field(o,'yp','利回り（%）',false,o.yp,'例：5.2（ない物件は空のまま）',1)
+   +'<div class="bt">'+(o.mail?'<a href="'+h(o.mail)+'" target="_blank" rel="noopener">✉ 元メールを開く</a>':'<span class="warn">元メールが見つかりません</span>')
+   +(o.k?'<button type="button" class="sv">保存する</button>':'<span class="warn">この物件はここから直せません。自分用一覧で入れてください。</span>')+'</div><div class="r"></div></div>';
+}
+function draw(){
+  if(!D.ok){app.innerHTML='<div class="card warn">'+h(D.msg)+'</div>';return;}
+  var left=D.items.filter(function(o){return (o.missing||[]).length;}).length;
+  app.innerHTML='<div class="card"><div class="hd">'+h(D.day)+'の物件で、メールから読み取れなかった情報があります。</div>'
+   +'<div style="margin-top:6px;font-size:17px">'+(left?'あと <b class="warn">'+left+'件</b>：黄色の空欄を、「元メールを開く」で確かめて入れ、「保存する」を押してください。':'<span class="ok">✓ 全部入りました。ありがとうございます。</span>')+'</div>'
+   +'<div class="sub">保存すると自分用一覧に入り、配信のページと概要書にも出ます。変えたところだけが書きかわります。価格は「万円」の数字で入れます。</div></div>'
+   +D.items.map(card).join('');
+  document.querySelectorAll('.it .sv').forEach(function(b){
+    b.onclick=function(){
+      var el=b.closest('.it'),r=el.querySelector('.r'),v={};
+      el.querySelectorAll('input[data-f]').forEach(function(x){if(x.value.trim()!==x.getAttribute('data-o').trim())v[x.getAttribute('data-f')]=x.value;});   /* 変えたところだけ送る */
+      if(!Object.keys(v).length){r.style.color='#c00';r.textContent='どこも変わっていません。空欄に入れてから「保存する」を押してください。';return;}
+      b.disabled=true;r.style.color='#333';r.textContent='保存しています…（概要書も作り直すので、30秒ほどかかることがあります）';
+      call("fillSave",[T,el.getAttribute('data-k'),v],1)
+       .then(function(x){if(!x.ok)throw new Error(x.msg);r.style.color='#1a7f37';r.textContent='✓ '+x.msg;return call("fillData",[T],3);})
+       .then(function(d){var y=window.scrollY;D=d;draw();window.scrollTo(0,y);})
+       .catch(function(e){r.style.color='#c00';r.textContent='エラー：'+e.message;b.disabled=false;});
+    };
+  });
+}
+if(!T){app.innerHTML='<div class="card warn">URLが正しくありません。メールのリンクから開いてください。</div>';}
+else call("fillData",[T],3).then(function(d){D=d;draw();}).catch(function(e){app.innerHTML='<div class="card warn">'+h(e.message)+'</div>';});
+</script>
+</body></html>
