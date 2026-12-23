@@ -67,7 +67,7 @@ var google = {script: {run: {withSuccessHandler: function (ok) {
   ["admData", "admGaiyoTicket", "admSend", "admUpload", "admRemove", "admClose", "admSkip", "admAsk", "formData", "formSubmit"].forEach(function (n) {
     o[n] = function () {
       var args = [].slice.call(arguments);
-      var tries = n === "admUpload" ? 1 : 3; // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
+      var tries = /^(admUpload|admUploadPart|admSend|admSkip|admAsk)$/.test(n) ? 1 : 3; // 2026/12/23：送信など「二重になると困るもの」は自動でやり直さない（前は失敗のたびに3回送ろうとしていた） // うまくいかないときは、少し待って自動でやり直す（ファイルを入れるときは二重にならないよう1回だけ）
       (function go(k) {
         fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({api: n, args: args})})
           .then(function (r) { return r.json(); })
