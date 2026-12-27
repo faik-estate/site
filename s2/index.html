@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>特別メール２の送信</title><meta name="robots" content="noindex,nofollow">
+<style>
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#f4f6f9;color:#111;font-size:17px;line-height:1.7}
+header{background:#1f3b63;color:#fff;padding:14px 16px}header .t{font-size:21px;font-weight:bold}
+main{max-width:820px;margin:auto;padding:14px}.card{background:#fff;border-radius:12px;padding:18px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:20px;margin:0 0 8px;color:#1f3b63}h2 .n{display:inline-block;background:#1f3b63;color:#fff;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;margin-right:8px}
+.sub{color:#555;font-size:15px}.warn{color:#c00;font-weight:bold}.ok{color:#1a7f37;font-weight:bold}
+.names{font-size:15px;color:#333;background:#f7f7f7;border-radius:8px;padding:10px;margin-top:8px;max-height:160px;overflow:auto}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fafbff}
+.file button{font-size:15px;padding:8px 14px;border-radius:8px;border:1px solid #c00;color:#c00;background:#fff;cursor:pointer}
+.pick{display:block;width:100%;box-sizing:border-box;font-size:19px;padding:18px;border-radius:12px;border:2px dashed #1f3b63;background:#eef3ff;color:#1f3b63;font-weight:bold;cursor:pointer;text-align:center}
+input[type=text],textarea{width:100%;box-sizing:border-box;font-size:18px;padding:10px;border:2px solid #1f3b63;border-radius:8px;font-family:inherit;line-height:1.6}
+textarea{min-height:230px}
+.pv{white-space:pre-wrap;background:#f7f7f7;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:15px;color:#333;margin-top:8px}.pv .me{background:#fff3c4}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.btns button{font-size:20px;padding:16px 26px;border-radius:12px;border:none;cursor:pointer}
+.go{background:#c0392b;color:#fff}.test{background:#eee;border:1px solid #999!important;font-size:17px!important}button:disabled{opacity:.5}
+#msg{font-size:19px;font-weight:bold;margin-top:12px}.bar{height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#1a7f37;width:0}
+</style></head>
+<body><header><div class="t">特別メール２の送信</div></header>
+<main id="app"><div class="card">読み込んでいます。少しお待ちください…</div></main>
+<script>
+var API="https://script.google.com/macros/s/AKfycby-oUmox6MjGmJLluRVFN1ZA9Je1vfZf72vq7MvsJE6x4Tkvy-UnBN6JU4xoH3izw/exec";
+var T=(new URLSearchParams(location.search).get("t")||"").replace(/[^0-9a-f]/g,""),app=document.getElementById("app"),D=null,busy=false;
+function h(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function call(n,args,tries){return new Promise(function(ok,ng){(function go(k){fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({api:n,args:args})}).then(function(r){return r.json();}).then(function(j){if(j&&j.__err)ng(new Error(j.__err));else ok(j);}).catch(function(){if(k<tries)return setTimeout(function(){go(k+1);},2000*k);ng(new Error("通信がうまくいきませんでした。ページを開き直してください。"));});})(1);});}
+function size(n){return n>=1048576?(Math.round(n/104857.6)/10)+"MB":Math.max(1,Math.round(n/1024))+"KB";}
+function filesHtml(){
+  if(!D.files.length)return '<div class="sub">まだ資料がありません。</div>';
+  var tot=D.files.reduce(function(s,f){return s+f.size;},0);
+  return D.files.map(function(f){return '<div class="file"><span>📎 '+h(f.name)+'（'+size(f.size)+'）</span>'+(D.sent?'':'<button type="button" data-rm="'+h(f.id)+'">はずす</button>')+'</div>';}).join('')
+   +'<div class="sub">合計 '+size(tot)+'（20MBまで）</div>';
+}
+function preview(){
+  var b=document.getElementById("bd"),s=document.getElementById("sj");
+  return '件名：'+h(s?s.value:D.subject)+'\n\n（会社名）\n（ご担当者）様\n\n<span class="me">'+h(b?b.value:D.body)+'</span>\n\n'+h(D.sig);
+}
+function draw(){
+  if(!D.ok){app.innerHTML='<div class="card warn">'+h(D.msg)+'</div>';return;}
+  var mode=D.mode==="link"?'<div class="warn" style="margin-top:8px">資料が大きく、今日送れる数が足りないため、資料は「ダウンロード用のリンク」にしてメールに書いて送ります。</div>':'';
+  app.innerHTML=(D.sent?'<div class="card ok">✓ このメールは送信済みです（'+D.sentTo+'人）。</div>':'')
+   +'<div class="card"><h2><span class="n">1</span>送り先</h2>'
+   +'<div>送付先リストで「特別メール２」にチェックが入っている <b style="font-size:22px">'+D.people+'人</b> に送ります。'+(D.stopped?'<br><span class="sub">（A列が「停止」の '+D.stopped+'人には送りません）</span>':'')+'</div>'
+   +(D.people?'<div class="names">'+D.names.map(h).join('、')+(D.people>D.names.length?' ほか':'')+'</div>':'<div class="warn">まだ誰にもチェックが入っていません。送付先リストの「特別メール２」にチェックを入れてから、このページを開き直してください。</div>')
+   +(D.done&&!D.sent?'<div class="warn" style="margin-top:8px">前回、'+D.done+'人まで送りました。「送信」を押すと続きから送ります。</div>':'')+'</div>'
+   +'<div class="card"><h2><span class="n">2</span>送る資料をつける</h2>'
+   +(D.sent?'':'<label class="pick">📎 ここを押して資料を選ぶ（いくつでも）<input type="file" id="fp" multiple style="display:none"></label><div id="up" class="sub"></div>')
+   +'<div id="fl" style="margin-top:8px">'+filesHtml()+'</div>'+mode+'</div>'
+   +'<div class="card"><h2><span class="n">3</span>件名と本文を確かめて、直す</h2>'
+   +'<div class="sub">本文は自由に直せます。宛名（会社名・ご担当者名）と、最後の署名・配信停止の案内は自動で入ります。</div>'
+   +'<div style="margin-top:10px;font-weight:bold">件名</div><input type="text" id="sj" value="'+h(D.subject)+'"'+(D.sent?' disabled':'')+'>'
+   +'<div style="margin-top:10px;font-weight:bold">本文</div><textarea id="bd"'+(D.sent?' disabled':'')+'>'+h(D.body)+'</textarea>'
+   +'<div style="margin-top:12px;font-weight:bold">送るメールの見本（黄色が本文）</div><div class="pv" id="pv">'+preview()+'</div></div>'
+   +(D.sent?'':'<div class="card"><h2><span class="n">4</span>送信</h2>'
+   +'<div class="sub">まず「テスト送信」で、川又様と福盛にだけ送って確かめてください。よければ「送信」を押します。</div>'
+   +'<div class="btns"><button type="button" class="test" id="ts">テスト送信（川又様・福盛だけ）</button><button type="button" class="go" id="go"'+(D.people?'':' disabled')+'>送信（'+D.people+'人）</button></div><div id="msg"></div></div>');
+  bind();
+}
+var dt=null;
+function bind(){
+  var fp=document.getElementById("fp"); if(fp)fp.onchange=function(){upAll([].slice.call(fp.files));fp.value="";};
+  document.querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){if(busy)return;b.disabled=true;call("sp2Remove",[T,b.getAttribute("data-rm")],1).then(function(r){if(!r.ok)throw new Error(r.msg);D.files=r.files;reload();}).catch(function(e){alertBox(e.message);b.disabled=false;});};});
+  ["sj","bd"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.oninput=function(){document.getElementById("pv").innerHTML=preview();clearTimeout(dt);dt=setTimeout(function(){call("sp2Draft",[T,v("sj"),v("bd")],1).catch(function(){});},1500);};});
+  var ts=document.getElementById("ts"),go=document.getElementById("go");
+  if(ts)ts.onclick=function(){send(true);}; if(go)go.onclick=function(){send(false);};
+}
+function v(id){var e=document.getElementById(id);return e?e.value:"";}
+function alertBox(m){var u=document.getElementById("up")||document.getElementById("msg");if(u){u.className="warn";u.textContent=m;}}
+function reload(){var s=v("sj"),b=v("bd");return call("sp2Data",[T],3).then(function(d){var y=window.scrollY;D=d;if(!D.sent){D.subject=s||D.subject;D.body=b||D.body;}draw();window.scrollTo(0,y);});}
+/* 資料を1つずつ、1.5MBずつに分けて送る */
+function upAll(fs){
+  if(!fs.length||busy)return; busy=true; var up=document.getElementById("up"); up.className="sub";
+  var i=0;(function next(){
+    if(i>=fs.length){busy=false;up.className="ok";up.textContent="✓ 資料をつけました。";reload();return;}
+    var f=fs[i]; if(f.size>20*1024*1024){up.className="warn";up.textContent=f.name+" は20MBをこえるので、つけられません。";busy=false;return;}
+    up.innerHTML="「"+h(f.name)+"」を送っています…（"+(i+1)+"/"+fs.length+"）<div class=\"bar\"><i id=\"pb\"></i></div>";
+    var rd=new FileReader();rd.onload=function(){
+      var bytes=new Uint8Array(rd.result),CH=1572864,total=Math.max(1,Math.ceil(bytes.length/CH)),uid=Date.now().toString(36)+Math.random().toString(36).slice(2,8),k=0;
+      (function part(){
+        var sl=bytes.subarray(k*CH,Math.min(bytes.length,(k+1)*CH)),bin="";for(var j=0;j<sl.length;j+=8192)bin+=String.fromCharCode.apply(null,sl.subarray(j,j+8192));
+        call("sp2UploadPart",[T,uid,k,total,f.name,f.type||"application/octet-stream",btoa(bin)],1).then(function(r){
+          if(!r.ok)throw new Error(r.msg);k++;var pb=document.getElementById("pb");if(pb)pb.style.width=Math.round(k/total*100)+"%";
+          if(k<total)part();else{i++;next();}
+        }).catch(function(e){up.className="warn";up.textContent="エラー："+e.message;busy=false;reload();});
+      })();
+    };rd.readAsArrayBuffer(f);
+  })();
+}
+function send(test){
+  if(busy)return; var s=v("sj").trim(),b=v("bd").trim(),m=document.getElementById("msg");
+  if(!s||!b){m.className="warn";m.textContent="件名と本文を入れてください。";return;}
+  if(!D.files.length&&!confirm("資料がついていません。資料なしで送りますか？"))return;
+  if(!test&&!confirm(D.people+"人に特別メール２を送ります。\n件名："+s+"\n資料："+D.files.length+"件\nよろしいですか？"))return;
+  busy=true;var bs=document.querySelectorAll("button");bs.forEach(function(x){x.disabled=true;});
+  m.className="";m.textContent=test?"テスト送信しています…":"送信しています。人数が多いと数分かかります。このままお待ちください…";
+  call("sp2Send",[T,!!test,s,b],1).then(function(r){
+    busy=false;if(!r.ok)throw new Error(r.msg);m.className="ok";m.textContent="✓ "+r.msg;
+    if(test||r.left>0){bs.forEach(function(x){x.disabled=false;});}else{setTimeout(reload,1500);}
+  }).catch(function(e){busy=false;m.className="warn";m.textContent="エラー："+e.message+"（送れたかどうかは、ページを開き直すと分かります）";bs.forEach(function(x){x.disabled=false;});});
+}
+if(!T){app.innerHTML='<div class="card warn">URLが正しくありません。メールのリンクから開いてください。</div>';}
+else call("sp2Data",[T],3).then(function(d){D=d;draw();}).catch(function(e){app.innerHTML='<div class="card warn">'+h(e.message)+'</div>';});
+</script>
+</body></html>
